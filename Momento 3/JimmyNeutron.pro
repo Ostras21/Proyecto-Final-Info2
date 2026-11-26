@@ -13,6 +13,7 @@ SOURCES += \
     balsa.cpp \
     gancho.cpp \
     pieza.cpp \
+    gallinazo.cpp \
     nivel.cpp \
     nivelembalse.cpp \
     vistajuego.cpp
@@ -25,6 +26,7 @@ HEADERS += \
     balsa.h \
     gancho.h \
     pieza.h \
+    gallinazo.h \
     nivel.h \
     nivelembalse.h \
     vistajuego.h

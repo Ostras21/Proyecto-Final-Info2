@@ -21,7 +21,24 @@ public:
     void reaparecer(float x, float y);
 
     void recogerPieza(float masaPieza);
+    void soltarPieza(float masaPieza);
     int entregarPiezas();
+
+    // momento de genio: el mundo va mas lento un rato y despues le duele la cabeza
+    void activarGenio();
+    bool enModoGenio() const;
+    bool conDolorDeCabeza() const;
+    bool genioListo() const;
+    float factorTiempo() const;
+
+    void perderVida();
+    void volverInmune(float segundos);
+    bool esInmune() const;
+    int getVidas() const;
+
+    float velocidadSalto() const;
+    float rapidezActual() const;
+    float getGravedad() const;
 
     int getPiezas() const;
     float masaTotal() const;
@@ -35,6 +52,11 @@ private:
     float impulso;
     float rapidez;
     int piezas;
+    int vidas;
+    float tiempoGenio;
+    float dolorCabeza;
+    float esperaGenio;
+    float tiempoInmune;
     bool enSuelo;
     bool colgado;
     // cuando sale volando de un gancho solo puede corregir un poco en el aire

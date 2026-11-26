@@ -14,11 +14,16 @@ Abrir `Momento 3/JimmyNeutron.pro` con Qt Creator (Qt 6) y ejecutar.
 
 - Flechas o A/D: caminar. Colgado de un gancho sirven para columpiarse.
 - Espacio o flecha arriba: saltar, o soltarse del gancho.
+- G: momento de genio. Todo va más lento unos segundos y se ve por dónde va a ir el
+  salto, pero después a Jimmy le duele la cabeza y camina más despacio.
+- R: volver a empezar cuando se gana o se pierde.
 
 ## Avance
 
 Ya está armado el primer nivel, el embalse de Guatapé que se está secando. Hay que
-recoger las cinco piezas del generador y llevarlas a la casa de máquinas del final.
+recoger las cinco piezas del generador y llevarlas a la casa de máquinas del final
+antes de que se acaben los tres minutos. Jimmy tiene tres vidas y pierde una cada vez
+que se cae al agua.
 
 - `Entidad`: clase base de todo lo que aparece en el juego.
 - `Jimmy`: camina y salta con movimiento parabólico. Cada pieza que carga le suma
@@ -28,6 +33,8 @@ recoger las cinco piezas del generador y llevarlas a la casa de máquinas del fi
 - `Gancho`: cuelga de un cable y se mueve como un péndulo. Al soltarse, Jimmy sale
   con la velocidad que llevaba la punta.
 - `Pieza`: las partes del generador.
+- `Gallinazo`: vigila una zona y se lanza en picada (tiro parabólico) hacia donde
+  está Jimmy. Si lo alcanza le tumba la última pieza que recogió.
 - `Nivel` y `NivelEmbalse`: el nivel es el dueño de las entidades. El agua va bajando
   con el tiempo y las balsas bajan con ella.
 

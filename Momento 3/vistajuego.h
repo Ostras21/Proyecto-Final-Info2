@@ -9,6 +9,7 @@
 class QGraphicsScene;
 class QGraphicsRectItem;
 class QGraphicsLineItem;
+class QGraphicsEllipseItem;
 class QGraphicsTextItem;
 class QTimer;
 class NivelEmbalse;
@@ -29,8 +30,11 @@ private slots:
     void avanzar();
 
 private:
+    void cargarNivel();
     void crearDibujos();
     void actualizarDibujos();
+    void dibujarTrayectoria();
+    void actualizarTextos(float camara);
     QColor colorDe(const QString &nombre) const;
 
     QGraphicsScene *escena;
@@ -41,8 +45,12 @@ private:
     // un rectangulo por entidad, en el mismo orden que las tiene el nivel
     QVector<QGraphicsRectItem *> dibujos;
     QVector<QGraphicsLineItem *> cables;
+    // puntos que muestran por donde iria el salto en modo genio
+    QVector<QGraphicsEllipseItem *> puntosSalto;
+    QGraphicsRectItem *dibujoJimmy;
     QGraphicsRectItem *dibujoAgua;
     QGraphicsTextItem *textoEstado;
+    QGraphicsTextItem *textoFinal;
 };
 
 #endif // VISTAJUEGO_H

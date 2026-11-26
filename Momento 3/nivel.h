@@ -14,7 +14,10 @@ struct Controles {
     bool arriba = false;
     bool abajo = false;
     bool saltar = false;
+    bool genio = false;
 };
+
+enum EstadoNivel { JUGANDO, GANADO, PERDIDO };
 
 class Nivel
 {
@@ -28,10 +31,11 @@ public:
     Jimmy *getJimmy() const;
     float getAnchoMundo() const;
     float tiempoRestante() const;
+    EstadoNivel getEstado() const;
 
 protected:
     void agregar(Entidad *entidad);
-    void moverEntidades(float dt);
+    void moverEntidades(float dt, float factorMundo);
 
     // el nivel es el dueño de todas sus entidades
     QVector<Entidad *> entidades;
@@ -39,6 +43,7 @@ protected:
     float anchoMundo;
     float tiempoLimite;
     float tiempo;
+    EstadoNivel estado;
 };
 
 #endif // NIVEL_H

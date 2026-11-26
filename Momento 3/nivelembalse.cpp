@@ -4,6 +4,7 @@
 #include "balsa.h"
 #include "gancho.h"
 #include "pieza.h"
+#include "gallinazo.h"
 
 const float ANCHO_EMBALSE = 3600;
 const float TIEMPO_EMBALSE = 180;
@@ -17,6 +18,7 @@ const float PROFUNDIDAD_MAXIMA = 36;
 const float X_CASA = 3300;
 const float ANCHO_CASA = 140;
 const float ESPERA_GANCHO = 0.5f;
+const float TIEMPO_INMUNE = 1.5f;
 
 NivelEmbalse::NivelEmbalse()
     : Nivel(ANCHO_EMBALSE, TIEMPO_EMBALSE)
@@ -57,6 +59,9 @@ void NivelEmbalse::armarEscenario()
     piezas.append(new Pieza("eje", 2500, 300));
     piezas.append(new Pieza("carcasa", 2794, 340));
 
+    gallinazos.append(new Gallinazo(1650, 2050, 110));
+    gallinazos.append(new Gallinazo(2780, 3150, 120));
+
     for (int i = 0; i < plataformas.size(); i++) {
         agregar(plataformas[i]);
     }
@@ -69,6 +74,9 @@ void NivelEmbalse::armarEscenario()
     for (int i = 0; i < piezas.size(); i++) {
         agregar(piezas[i]);
     }
+    for (int i = 0; i < gallinazos.size(); i++) {
+        agregar(gallinazos[i]);
+    }
 
     jimmy = new Jimmy(100, Y_ORILLA - 48);
     agregar(jimmy);
@@ -77,11 +85,15 @@ void NivelEmbalse::armarEscenario()
 
 void NivelEmbalse::actualizar(float dt, const Controles &controles)
 {
+    if (estado != JUGANDO) {
+        return;
+    }
+
     bajarAgua();
     leerControles(controles);
 
     float piesAntes = jimmy->getY() + jimmy->getAlto();
-    moverEntidades(dt);
+    moverEntidades(dt, jimmy->factorTiempo());
 
     if (ganchoActual != nullptr) {
         // colgado: las manos van en la punta del gancho
@@ -93,6 +105,7 @@ void NivelEmbalse::actualizar(float dt, const Controles &controles)
     }
 
     revisarPiezas();
+    revisarGallinazos();
 
     // que no se salga del mundo por los lados
     if (jimmy->getX() < 0) {
@@ -104,6 +117,10 @@ void NivelEmbalse::actualizar(float dt, const Controles &controles)
 
     revisarAgua();
     revisarEntrega();
+
+    if (estado == JUGANDO && tiempoRestante() <= 0) {
+        estado = PERDIDO;
+    }
 }
 
 void NivelEmbalse::bajarAgua()
@@ -121,6 +138,10 @@ void NivelEmbalse::bajarAgua()
 
 void NivelEmbalse::leerControles(const Controles &controles)
 {
+    if (controles.genio) {
+        jimmy->activarGenio();
+    }
+
     int direccion = 0;
     if (controles.izquierda) {
         direccion--;
@@ -228,7 +249,32 @@ void NivelEmbalse::revisarPiezas()
         if (jimmy->chocaCon(*piezas[i])) {
             jimmy->recogerPieza(piezas[i]->getMasa());
             piezas[i]->setActiva(false);
+            cargadas.append(piezas[i]);
         }
+    }
+}
+
+void NivelEmbalse::revisarGallinazos()
+{
+    for (int i = 0; i < gallinazos.size(); i++) {
+        gallinazos[i]->buscar(*jimmy);
+
+        if (jimmy->esInmune() || !jimmy->chocaCon(*gallinazos[i])) {
+            continue;
+        }
+        // el golpe le tumba la ultima pieza que recogio y vuelve a su sitio
+        if (!cargadas.isEmpty()) {
+            Pieza *perdida = cargadas.takeLast();
+            jimmy->soltarPieza(perdida->getMasa());
+            perdida->setActiva(true);
+        }
+        // si estaba colgado tambien lo suelta
+        if (ganchoActual != nullptr) {
+            jimmy->soltarse(Vector2D(0, 0));
+            ganchoActual = nullptr;
+            tiempoSinGancho = 0;
+        }
+        jimmy->volverInmune(TIEMPO_INMUNE);
     }
 }
 
@@ -248,6 +294,10 @@ void NivelEmbalse::revisarEntrega()
     float centro = jimmy->getX() + jimmy->getAncho() / 2;
     if (centro > X_CASA && centro < X_CASA + ANCHO_CASA) {
         piezasEntregadas += jimmy->entregarPiezas();
+        cargadas.clear();
+        if (piezasEntregadas == piezas.size()) {
+            estado = GANADO;
+        }
     }
 }
 
@@ -256,7 +306,13 @@ void NivelEmbalse::caerAlAgua()
     caidas++;
     plataformaActual = nullptr;
     ganchoActual = nullptr;
+    jimmy->perderVida();
+    if (jimmy->getVidas() == 0) {
+        estado = PERDIDO;
+        return;
+    }
     jimmy->reaparecer(puntoSeguro.x, puntoSeguro.y);
+    jimmy->volverInmune(TIEMPO_INMUNE);
 }
 
 const QVector<Gancho *> &NivelEmbalse::getGanchos() const

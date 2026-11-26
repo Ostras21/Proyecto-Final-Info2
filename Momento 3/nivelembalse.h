@@ -7,6 +7,7 @@ class Plataforma;
 class Balsa;
 class Gancho;
 class Pieza;
+class Gallinazo;
 
 // nivel 1: el embalse de guatape que se esta secando
 class NivelEmbalse : public Nivel
@@ -32,6 +33,7 @@ private:
     bool intentarAterrizar(Plataforma *plataforma, float piesAntes);
     void revisarGanchos(float dt);
     void revisarPiezas();
+    void revisarGallinazos();
     void revisarAgua();
     void revisarEntrega();
     void caerAlAgua();
@@ -41,6 +43,9 @@ private:
     QVector<Balsa *> balsas;
     QVector<Gancho *> ganchos;
     QVector<Pieza *> piezas;
+    QVector<Gallinazo *> gallinazos;
+    // las que lleva encima, en el orden en que las recogio
+    QVector<Pieza *> cargadas;
 
     Plataforma *plataformaActual;
     Gancho *ganchoActual;

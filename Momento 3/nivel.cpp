@@ -7,6 +7,7 @@ Nivel::Nivel(float anchoMundo, float tiempoLimite)
     this->tiempoLimite = tiempoLimite;
     tiempo = 0;
     jimmy = nullptr;
+    estado = JUGANDO;
 }
 
 Nivel::~Nivel()
@@ -41,17 +42,28 @@ float Nivel::tiempoRestante() const
     return falta;
 }
 
+EstadoNivel Nivel::getEstado() const
+{
+    return estado;
+}
+
 void Nivel::agregar(Entidad *entidad)
 {
     entidades.append(entidad);
 }
 
-void Nivel::moverEntidades(float dt)
+void Nivel::moverEntidades(float dt, float factorMundo)
 {
     tiempo += dt;
     for (int i = 0; i < entidades.size(); i++) {
-        if (entidades[i]->estaActiva()) {
+        if (!entidades[i]->estaActiva()) {
+            continue;
+        }
+        // jimmy siempre va a velocidad normal, el resto puede ir mas lento
+        if (entidades[i] == jimmy) {
             entidades[i]->actualizar(dt);
+        } else {
+            entidades[i]->actualizar(dt * factorMundo);
         }
     }
 }
