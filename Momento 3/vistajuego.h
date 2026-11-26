@@ -2,11 +2,16 @@
 #define VISTAJUEGO_H
 
 #include <QGraphicsView>
+#include <QVector>
+
+#include "nivel.h"
 
 class QGraphicsScene;
 class QGraphicsRectItem;
+class QGraphicsLineItem;
+class QGraphicsTextItem;
 class QTimer;
-class Jimmy;
+class NivelEmbalse;
 
 class VistaJuego : public QGraphicsView
 {
@@ -24,12 +29,20 @@ private slots:
     void avanzar();
 
 private:
+    void crearDibujos();
+    void actualizarDibujos();
+    QColor colorDe(const QString &nombre) const;
+
     QGraphicsScene *escena;
     QTimer *reloj;
-    Jimmy *jimmy;
-    QGraphicsRectItem *dibujoJimmy;
-    bool teclaIzquierda;
-    bool teclaDerecha;
+    NivelEmbalse *embalse;
+    Controles controles;
+
+    // un rectangulo por entidad, en el mismo orden que las tiene el nivel
+    QVector<QGraphicsRectItem *> dibujos;
+    QVector<QGraphicsLineItem *> cables;
+    QGraphicsRectItem *dibujoAgua;
+    QGraphicsTextItem *textoEstado;
 };
 
 #endif // VISTAJUEGO_H

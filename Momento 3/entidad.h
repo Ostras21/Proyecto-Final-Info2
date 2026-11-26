@@ -1,13 +1,15 @@
 #ifndef ENTIDAD_H
 #define ENTIDAD_H
 
+#include <QString>
+
 #include "vector2d.h"
 
 // todo lo que aparece en el juego hereda de aqui
 class Entidad
 {
 public:
-    Entidad(float x, float y, float ancho, float alto);
+    Entidad(const QString &nombre, float x, float y, float ancho, float alto);
     virtual ~Entidad();
 
     // cada entidad se mueve a su manera
@@ -15,6 +17,7 @@ public:
 
     bool chocaCon(const Entidad &otra) const;
 
+    QString getNombre() const;
     float getX() const;
     float getY() const;
     float getAncho() const;
@@ -26,6 +29,8 @@ public:
     void setActiva(bool valor);
 
 protected:
+    // el nombre le sirve a la vista para saber como dibujarla
+    QString nombre;
     Vector2D pos;
     Vector2D vel;
     float ancho;

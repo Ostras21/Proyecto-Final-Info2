@@ -1,7 +1,7 @@
 #include "entidad.h"
 
-Entidad::Entidad(float x, float y, float ancho, float alto)
-    : pos(x, y), vel(0, 0), ancho(ancho), alto(alto), activa(true)
+Entidad::Entidad(const QString &nombre, float x, float y, float ancho, float alto)
+    : nombre(nombre), pos(x, y), vel(0, 0), ancho(ancho), alto(alto), activa(true)
 {
 }
 
@@ -18,6 +18,11 @@ bool Entidad::chocaCon(const Entidad &otra) const
     bool seCruzanEnX = pos.x < otra.pos.x + otra.ancho && pos.x + ancho > otra.pos.x;
     bool seCruzanEnY = pos.y < otra.pos.y + otra.alto && pos.y + alto > otra.pos.y;
     return seCruzanEnX && seCruzanEnY;
+}
+
+QString Entidad::getNombre() const
+{
+    return nombre;
 }
 
 float Entidad::getX() const
