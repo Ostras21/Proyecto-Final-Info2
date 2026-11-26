@@ -1,0 +1,12 @@
+build/
+build-*/
+*.pro.user
+*.pro.user.*
+*.o
+*.obj
+moc_*
+ui_*.h
+Makefile*
+*.exe
+debug/
+release/
