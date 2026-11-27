@@ -1,4 +1,4 @@
-QT += core gui widgets
+QT += core gui widgets multimedia
 
 CONFIG += c++17
 
@@ -24,6 +24,7 @@ SOURCES += \
     juego.cpp \
     marcador.cpp \
     sprite.cpp \
+    sonidos.cpp \
     vistajuego.cpp
 
 HEADERS += \
@@ -45,6 +46,7 @@ HEADERS += \
     juego.h \
     marcador.h \
     sprite.h \
+    sonidos.h \
     vistajuego.h
 
 RESOURCES += \

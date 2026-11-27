@@ -16,6 +16,7 @@ class QTimer;
 class Juego;
 class Marcador;
 class Sprite;
+class Sonidos;
 class Entidad;
 
 class VistaJuego : public QGraphicsView
@@ -46,6 +47,9 @@ private:
     void crearDibujosCiudad();
     void actualizarDibujos();
     void actualizarEmbalse();
+    void moverFondo(float camaraX);
+    void recordarEstado();
+    void revisarSonidos();
     void actualizarCiudad();
     void dibujarTrayectoria();
     void actualizarMarcador(float camaraX, float camaraY);
@@ -70,6 +74,15 @@ private:
     bool mirandoIzquierda;
     Marcador *marcador;
 
+    Sonidos *sonidos;
+    // como estaban las cosas en el cuadro anterior, para saber cuando suena algo
+    int vidasAntes;
+    int piezasAntes;
+    float bateriaAntes;
+    int encendidosAntes;
+    int accionAntes;
+    EstadoNivel estadoAntes;
+
     // cosas de la portada
     QVector<QGraphicsRectItem *> ventanas;
     QGraphicsTextItem *textoEmpezar;
@@ -81,6 +94,10 @@ private:
     QVector<QGraphicsEllipseItem *> puntosSalto;
     QGraphicsRectItem *dibujoAgua;
     QGraphicsRectItem *fondoAgua;
+    // capas del fondo
+    QGraphicsRectItem *capaCielo;
+    QGraphicsPixmapItem *capaPiedra;
+    QGraphicsRectItem *capaOrilla;
 
     // cosas que solo tiene la ciudad
     QVector<QGraphicsRectItem *> barrasCarga;

@@ -14,11 +14,22 @@
         <file>sprites/carcasa.png</file>
         <file>sprites/transformador.png</file>
         <file>sprites/casa.png</file>
+        <file>sprites/cielo.png</file>
+        <file>sprites/piedra.png</file>
+        <file>sprites/orilla.png</file>
         <file>sprites/tierra.png</file>
         <file>sprites/pasto.png</file>
         <file>sprites/asfalto.png</file>
         <file>sprites/techo1.png</file>
         <file>sprites/techo2.png</file>
         <file>sprites/techo3.png</file>
+        <file>sonidos/musica_embalse.mp3</file>
+        <file>sonidos/musica_ciudad.mp3</file>
+        <file>sonidos/salto.wav</file>
+        <file>sonidos/pieza.wav</file>
+        <file>sonidos/golpe.wav</file>
+        <file>sonidos/encendido.wav</file>
+        <file>sonidos/alerta.wav</file>
+        <file>sonidos/ganar.wav</file>
     </qresource>
 </RCC>

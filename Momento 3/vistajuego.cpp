@@ -2,6 +2,7 @@
 #include "juego.h"
 #include "marcador.h"
 #include "sprite.h"
+#include "sonidos.h"
 #include "nivelembalse.h"
 #include "nivelciudad.h"
 #include "jimmy.h"
@@ -29,6 +30,14 @@
 
 const int ANCHO_PANTALLA = 960;
 const int ALTO_PANTALLA = 540;
+const float BAJON_ROBO = 10;
+// que tanto avanza cada capa del fondo cuando la camara avanza 1
+const float AVANCE_CIELO = 0.12f;
+const float AVANCE_PIEDRA = 0.3f;
+const float AVANCE_ORILLA = 0.5f;
+const float X_PIEDRA = 1150;
+const float Y_PIEDRA = 92;
+const float Y_ORILLA_FONDO = 218;
 // el reloj suena cada 16 ms, mas o menos 60 veces por segundo
 const int MS_POR_CUADRO = 16;
 const int PUNTOS_TRAYECTORIA = 14;
@@ -65,6 +74,7 @@ VistaJuego::VistaJuego(QWidget *parent)
     setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     setWindowTitle("Jimmy Neutron y la noche mas larga de Colombia");
 
+    sonidos = new Sonidos(this);
     mostrarPortada();
 
     reloj = new QTimer(this);
@@ -89,6 +99,13 @@ void VistaJuego::cargarNivel(int numero)
         controles = Controles();
         mirandoIzquierda = false;
         crearDibujos();
+
+        if (numero == 1) {
+            sonidos->ponerMusica("musica_embalse");
+        } else {
+            sonidos->ponerMusica("musica_ciudad");
+        }
+        recordarEstado();
     } catch (const std::exception &error) {
         // puede fallar el nivel o que falte una imagen: se avisa en vez de cerrarse
         QMessageBox::critical(this, "No se pudo cargar el nivel", error.what());
@@ -108,6 +125,9 @@ void VistaJuego::limpiarEscena()
     ventanas.clear();
     textoEmpezar = nullptr;
     dibujoAgua = nullptr;
+    capaCielo = nullptr;
+    capaPiedra = nullptr;
+    capaOrilla = nullptr;
     fondoAgua = nullptr;
     oscuridad = nullptr;
     marcador = nullptr;
@@ -263,8 +283,9 @@ void VistaJuego::crearDibujos()
 
         if (entidad->getNombre() == "plataforma") {
             // las plataformas cambian de tamaño, por eso van con mosaico y no con sprite
+            // el borde oscuro es para que no se confundan con el fondo
             QGraphicsRectItem *tierra = escena->addRect(0, 0, entidad->getAncho(), entidad->getAlto(),
-                                                        QPen(Qt::NoPen),
+                                                        QPen(QColor(46, 30, 20), 2),
                                                         QBrush(QPixmap(":/sprites/tierra.png")));
             QGraphicsRectItem *pasto = new QGraphicsRectItem(0, 0, entidad->getAncho(), 10, tierra);
             pasto->setPen(Qt::NoPen);
@@ -361,50 +382,21 @@ void VistaJuego::crearDibujosEmbalse()
     NivelEmbalse *embalse = juego->getEmbalse();
     float ancho = embalse->getAnchoMundo();
 
-    QLinearGradient cielo(0, 0, 0, ALTO_PANTALLA);
-    cielo.setColorAt(0, QColor(96, 168, 230));
-    cielo.setColorAt(1, QColor(196, 226, 244));
-    escena->setBackgroundBrush(cielo);
+    escena->setBackgroundBrush(QColor(74, 168, 250));
 
-    // montañas de fondo que se repiten a lo largo del embalse
-    for (float x = -100; x < ancho; x += 520) {
-        QPolygonF lejos;
-        lejos << QPointF(x, 420) << QPointF(x + 170, 250) << QPointF(x + 300, 330)
-              << QPointF(x + 420, 230) << QPointF(x + 620, 420);
-        escena->addPolygon(lejos, QPen(Qt::NoPen), QBrush(QColor(122, 164, 150)))->setZValue(-9);
-        QPolygonF cerca;
-        cerca << QPointF(x + 200, 440) << QPointF(x + 380, 320) << QPointF(x + 520, 380)
-              << QPointF(x + 640, 300) << QPointF(x + 780, 440);
-        escena->addPolygon(cerca, QPen(Qt::NoPen), QBrush(QColor(92, 142, 110)))->setZValue(-8);
-    }
+    // el fondo son tres capas que se mueven mas lento que la camara
+    // cielo y orilla son imagenes que se repiten, por eso van como textura
+    capaCielo = escena->addRect(0, 0, ancho, ALTO_PANTALLA, QPen(Qt::NoPen),
+                                QBrush(QPixmap(":/sprites/cielo.png")));
+    capaCielo->setZValue(-9);
 
-    // la piedra del peñol con su escalera en zigzag
-    QPolygonF piedra;
-    piedra << QPointF(1980, 430) << QPointF(2010, 250) << QPointF(2060, 150) << QPointF(2130, 110)
-           << QPointF(2200, 125) << QPointF(2250, 200) << QPointF(2290, 430);
-    escena->addPolygon(piedra, QPen(QColor(70, 70, 76), 2), QBrush(QColor(112, 112, 120)))->setZValue(-7);
-    QPolygonF escalera;
-    for (int i = 0; i < 9; i++) {
-        float x = 2120;
-        if (i % 2 == 1) {
-            x = 2150;
-        }
-        escalera << QPointF(x, 400 - i * 32);
-    }
-    for (int i = 0; i + 1 < escalera.size(); i++) {
-        escena->addLine(QLineF(escalera[i], escalera[i + 1]), QPen(QColor(226, 222, 206), 3))
-            ->setZValue(-7);
-    }
+    capaPiedra = escena->addPixmap(QPixmap(":/sprites/piedra.png"));
+    capaPiedra->setZValue(-8);
 
-    // unas nubes
-    QRandomGenerator *azar = QRandomGenerator::global();
-    for (float x = 100; x < ancho; x += 340) {
-        float y = 70 + azar->bounded(90);
-        escena->addEllipse(x, y, 110, 34, QPen(Qt::NoPen), QBrush(QColor(255, 255, 255, 210)))
-            ->setZValue(-6);
-        escena->addEllipse(x + 30, y - 16, 70, 36, QPen(Qt::NoPen),
-                           QBrush(QColor(255, 255, 255, 210)))->setZValue(-6);
-    }
+    QPixmap imagenOrilla(":/sprites/orilla.png");
+    capaOrilla = escena->addRect(0, 0, ancho, imagenOrilla.height(), QPen(Qt::NoPen),
+                                 QBrush(imagenOrilla));
+    capaOrilla->setZValue(-7);
 
     // casa de maquinas, donde se entregan las piezas
     // la puerta queda en la mitad de la zona de entrega y la base sobre la orilla
@@ -574,7 +566,17 @@ void VistaJuego::avanzar()
         return;
     }
     float dt = MS_POR_CUADRO / 1000.0f;
+
+    // el salto suena si oprimio la tecla y de verdad podia saltar
+    Jimmy *jimmy = juego->getNivel()->getJimmy();
+    bool puedeSaltar = jimmy->estaEnSuelo() || jimmy->estaColgado();
+    if (controles.saltar && puedeSaltar && juego->getEmbalse() != nullptr
+        && juego->getNivel()->getEstado() == JUGANDO) {
+        sonidos->tocar("salto");
+    }
+
     juego->actualizar(dt, controles);
+    revisarSonidos();
     // saltar y genio solo cuentan una vez por cada vez que se oprimen
     controles.saltar = false;
     controles.genio = false;
@@ -655,7 +657,83 @@ void VistaJuego::actualizarDibujos()
     }
     setSceneRect(camaraX, camaraY, ANCHO_PANTALLA, ALTO_PANTALLA);
 
+    if (!esCiudad) {
+        moverFondo(camaraX);
+    }
+
     actualizarMarcador(camaraX, camaraY);
+}
+
+void VistaJuego::recordarEstado()
+{
+    Nivel *nivel = juego->getNivel();
+    Jimmy *jimmy = nivel->getJimmy();
+    vidasAntes = jimmy->getVidas();
+    piezasAntes = jimmy->getPiezas();
+    bateriaAntes = jimmy->getBateria();
+    estadoAntes = nivel->getEstado();
+    encendidosAntes = 0;
+    accionAntes = -1;
+
+    NivelCiudad *ciudad = juego->getCiudad();
+    if (ciudad != nullptr) {
+        const QVector<Transformador *> &transformadores = ciudad->getTransformadores();
+        for (int i = 0; i < transformadores.size(); i++) {
+            if (transformadores[i]->estaListo()) {
+                encendidosAntes++;
+            }
+        }
+        accionAntes = int(ciudad->getGoddard()->getAccion());
+    }
+}
+
+void VistaJuego::revisarSonidos()
+{
+    // la logica no sabe de sonidos: aca se compara con el cuadro anterior
+    int vidas = vidasAntes;
+    int piezas = piezasAntes;
+    float bateria = bateriaAntes;
+    int encendidos = encendidosAntes;
+    int accion = accionAntes;
+    EstadoNivel estado = estadoAntes;
+    recordarEstado();
+
+    Jimmy *jimmy = juego->getNivel()->getJimmy();
+    if (jimmy->getVidas() < vidas) {
+        sonidos->tocar("golpe");
+    }
+    if (jimmy->getPiezas() > piezas) {
+        sonidos->tocar("pieza");
+    }
+    if (juego->getCiudad() != nullptr) {
+        // la bateria baja de a poquitos, si baja de golpe es que lo robaron
+        if (bateria - jimmy->getBateria() > BAJON_ROBO) {
+            sonidos->tocar("golpe");
+        }
+        if (encendidosAntes > encendidos) {
+            sonidos->tocar("encendido");
+        }
+        if (accionAntes != accion && accionAntes == int(ALERTAR)) {
+            sonidos->tocar("alerta");
+        }
+    }
+
+    if (estadoAntes != estado && estadoAntes != JUGANDO) {
+        sonidos->pararMusica();
+        if (estadoAntes == GANADO) {
+            sonidos->tocar("ganar");
+        } else {
+            sonidos->tocar("golpe");
+        }
+    }
+}
+
+void VistaJuego::moverFondo(float camaraX)
+{
+    // entre mas lejos esta la capa, mas se va con la camara y menos parece moverse
+    capaCielo->setPos(camaraX * (1 - AVANCE_CIELO), 0);
+    capaPiedra->setPos(X_PIEDRA + camaraX * (1 - AVANCE_PIEDRA), Y_PIEDRA);
+    capaOrilla->setPos(camaraX * (1 - AVANCE_ORILLA), Y_ORILLA_FONDO);
 }
 
 void VistaJuego::actualizarEmbalse()
