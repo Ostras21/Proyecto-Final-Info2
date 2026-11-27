@@ -22,7 +22,9 @@ Nivel 2, Medellín a oscuras:
 - Flechas o WASD: mover la patineta. Tiene inercia, no frena de una.
 - Quedarse al lado de un transformador para irlo cargando.
 
-En los dos:
+Al abrir el juego sale la pantalla de bienvenida. Con espacio se empieza.
+
+En los dos niveles:
 
 - G: momento de genio. Todo va más lento unos segundos y después a Jimmy le duele
   la cabeza. En el embalse muestra por dónde va a ir el salto y en la ciudad sirve
@@ -60,11 +62,22 @@ Clases:
 - `Transformador`: se carga como un capacitor en un circuito RC mientras Jimmy está
   cerca, y se descarga si lo dejan a medias.
 - `Ladron`: hace su ronda por las calles y persigue a Jimmy si lo ve.
+- `Goddard`: el perro robot de Jimmy. Es el agente inteligente del juego, nadie lo
+  maneja. En cada vuelta hace cuatro cosas: percibe lo que hay alrededor, razona qué
+  le conviene hacer, actúa y aprende de cómo le fue.
 - `Nivel`, `NivelEmbalse` y `NivelCiudad`: cada nivel es el dueño de sus entidades.
 - `Juego`: lleva en qué nivel va la partida, la dificultad y el puntaje.
 - `VistaJuego`: la ventana, el teclado y el dibujo.
 - `Marcador`: el tablero de arriba con el reloj, las vidas, las piezas, la batería y
   la barra del genio. Se pinta a mano con `QPainter`.
+
+Goddard puede seguir a Jimmy, alertar cuando viene un ladrón (lo deja ver en la
+oscuridad), adelantarse a alumbrar el camino al transformador o atravesársele al
+ladrón para distraerlo. A cada acción le lleva un peso que sube o baja según el
+resultado (`w = w + alfa * (r - w)`) y además recuerda en qué zonas han robado a
+Jimmy. Todo eso lo guarda en `memoria_goddard.txt` al terminar la partida, así que
+la próxima vez arranca con lo que ya aprendió. En el marcador se ve qué está haciendo
+y cuatro barritas con los pesos.
 
 La dificultad está en `PerfilDificultad`. No cambia solo números: en difícil el ladrón
 más cercano va a dañar el transformador que se está cargando, la patineta resbala más

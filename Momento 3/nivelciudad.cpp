@@ -2,8 +2,11 @@
 #include "jimmy.h"
 #include "transformador.h"
 #include "ladron.h"
+#include "goddard.h"
 
+#include <QCoreApplication>
 #include <QRandomGenerator>
+#include <stdexcept>
 #include <cmath>
 
 const float ANCHO_CIUDAD = 1920;
@@ -32,6 +35,8 @@ NivelCiudad::NivelCiudad(const PerfilDificultad &perfil)
     this->perfil = perfil;
     horaAplicada = false;
     tiempoAviso = 0;
+    goddard = nullptr;
+    memoriaGuardada = false;
     // la hora gaviria cae en algun momento de la segunda mitad de la noche
     momentoHoraGaviria = TIEMPO_CIUDAD * 0.5f
                          + QRandomGenerator::global()->bounded(int(TIEMPO_CIUDAD * 0.3f));
@@ -87,6 +92,35 @@ void NivelCiudad::armarCiudad()
     jimmy = new Jimmy(inicio.x - 16, inicio.y - 16);
     jimmy->usarPatineta(perfil.friccionPatineta);
     agregar(jimmy);
+
+    goddard = new Goddard(inicio.x - 50, inicio.y - 12, perfil.radioGoddard,
+                          perfil.aprendizajeGoddard);
+    agregar(goddard);
+    // goddard se acuerda de lo que aprendio en las partidas anteriores
+    try {
+        goddard->cargarMemoria(rutaMemoria());
+    } catch (const std::runtime_error &) {
+        // si el archivo esta dañado arranca de cero, no vale la pena tumbar el juego
+        goddard->olvidarTodo();
+    }
+}
+
+QString NivelCiudad::rutaMemoria() const
+{
+    return QCoreApplication::applicationDirPath() + "/memoria_goddard.txt";
+}
+
+void NivelCiudad::guardarMemoriaGoddard()
+{
+    if (memoriaGuardada) {
+        return;
+    }
+    memoriaGuardada = true;
+    try {
+        goddard->guardarMemoria(rutaMemoria());
+    } catch (const std::runtime_error &) {
+        // si no se pudo escribir simplemente no queda guardado
+    }
 }
 
 void NivelCiudad::actualizar(float dt, const Controles &controles)
@@ -97,6 +131,7 @@ void NivelCiudad::actualizar(float dt, const Controles &controles)
 
     moverJimmy(controles);
     darOrdenesLadrones();
+    goddard->ciclo(*jimmy, ladrones, transformadores, dt);
 
     // se guarda donde estaban para poder devolverlos si se meten en un edificio
     Vector2D jimmyAntes(jimmy->getX(), jimmy->getY());
@@ -136,6 +171,10 @@ void NivelCiudad::actualizar(float dt, const Controles &controles)
     }
     if (estado == JUGANDO && tiempoRestante() <= 0) {
         estado = PERDIDO;
+    }
+    // al terminar la partida, gane o pierda, se guarda lo que aprendio goddard
+    if (estado != JUGANDO) {
+        guardarMemoriaGoddard();
     }
 }
 
@@ -318,6 +357,11 @@ const QVector<Transformador *> &NivelCiudad::getTransformadores() const
 const QVector<Ladron *> &NivelCiudad::getLadrones() const
 {
     return ladrones;
+}
+
+Goddard *NivelCiudad::getGoddard() const
+{
+    return goddard;
 }
 
 int NivelCiudad::transformadoresListos() const

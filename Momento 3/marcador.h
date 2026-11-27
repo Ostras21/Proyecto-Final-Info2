@@ -3,6 +3,7 @@
 
 #include <QGraphicsItem>
 #include <QString>
+#include <QColor>
 
 // tablero que va pegado arriba de la pantalla con el tiempo, las vidas y lo demas
 class Marcador : public QGraphicsItem
@@ -18,6 +19,8 @@ public:
                        const QString &dificultad);
     void setGenio(float carga, bool activo, bool conDolor);
     void setMensaje(const QString &texto);
+    // la accion que escogio goddard y que tanto confia en cada una
+    void setGoddard(const QString &accion, const QColor &color, const float pesos[4]);
 
 private:
     void pintarReloj(QPainter *pintor);
@@ -25,7 +28,8 @@ private:
     void pintarPiezas(QPainter *pintor, float x);
     void pintarBateria(QPainter *pintor, float x);
     void pintarTransformadores(QPainter *pintor, float x);
-    void pintarGenio(QPainter *pintor, float x);
+    void pintarGenio(QPainter *pintor, float x, float ancho);
+    void pintarGoddard(QPainter *pintor, float x);
     void pintarMensaje(QPainter *pintor);
     void pintarTitulo(QPainter *pintor, float x, const QString &texto);
 
@@ -41,6 +45,9 @@ private:
     bool genioActivo;
     bool conDolor;
     QString mensaje;
+    QString accionGoddard;
+    QColor colorGoddard;
+    float pesosGoddard[4];
 };
 
 #endif // MARCADOR_H

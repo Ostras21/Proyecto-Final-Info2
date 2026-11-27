@@ -8,6 +8,7 @@
 
 class Transformador;
 class Ladron;
+class Goddard;
 
 // nivel 2: medellin de noche durante el corte de luz, visto desde arriba
 class NivelCiudad : public Nivel
@@ -20,6 +21,7 @@ public:
     const QVector<QRectF> &getEdificios() const;
     const QVector<Transformador *> &getTransformadores() const;
     const QVector<Ladron *> &getLadrones() const;
+    Goddard *getGoddard() const;
     int transformadoresListos() const;
     float radioLuz() const;
     bool mostrarAvisoHora() const;
@@ -35,6 +37,8 @@ private:
     void revisarTransformadores();
     void revisarLadrones();
     void revisarHoraGaviria();
+    void guardarMemoriaGoddard();
+    QString rutaMemoria() const;
     float distancia(const Entidad *a, const Entidad *b) const;
 
     PerfilDificultad perfil;
@@ -42,6 +46,8 @@ private:
     QVector<QRectF> edificios;
     QVector<Transformador *> transformadores;
     QVector<Ladron *> ladrones;
+    Goddard *goddard;
+    bool memoriaGuardada;
     float momentoHoraGaviria;
     bool horaAplicada;
     float tiempoAviso;

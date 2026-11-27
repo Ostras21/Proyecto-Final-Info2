@@ -7,6 +7,7 @@
 #include "gancho.h"
 #include "transformador.h"
 #include "ladron.h"
+#include "goddard.h"
 
 #include <QGraphicsScene>
 #include <QGraphicsRectItem>
@@ -15,6 +16,9 @@
 #include <QGraphicsPathItem>
 #include <QGraphicsTextItem>
 #include <QPainterPath>
+#include <QPolygonF>
+#include <QLinearGradient>
+#include <QRandomGenerator>
 #include <QKeyEvent>
 #include <QMessageBox>
 #include <QTimer>
@@ -28,12 +32,17 @@ const int PUNTOS_TRAYECTORIA = 14;
 const float ANCHO_BARRA = 44;
 // lo que alumbra un transformador ya arreglado
 const float LUZ_TRANSFORMADOR = 170;
+// en la ciudad la camara puede subir un poco mas para que el marcador no tape la calle de arriba
+const float MARGEN_MARCADOR = 60;
 
 VistaJuego::VistaJuego(QWidget *parent)
     : QGraphicsView(parent)
 {
     juego = new Juego();
+    enPortada = false;
     eligiendo = false;
+    textoEmpezar = nullptr;
+    cuadrosPortada = 0;
 
     escena = new QGraphicsScene(this);
     setScene(escena);
@@ -42,7 +51,7 @@ VistaJuego::VistaJuego(QWidget *parent)
     setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     setWindowTitle("Jimmy Neutron y la noche mas larga de Colombia");
 
-    cargarNivel(1);
+    mostrarPortada();
 
     reloj = new QTimer(this);
     connect(reloj, &QTimer::timeout, this, &VistaJuego::avanzar);
@@ -80,9 +89,96 @@ void VistaJuego::limpiarEscena()
     cables.clear();
     puntosSalto.clear();
     barrasCarga.clear();
+    ventanas.clear();
+    textoEmpezar = nullptr;
     dibujoAgua = nullptr;
     oscuridad = nullptr;
     marcador = nullptr;
+}
+
+QGraphicsTextItem *VistaJuego::ponerTextoCentrado(const QString &texto, int tamano,
+                                                  const QColor &color, float y)
+{
+    QFont letra;
+    letra.setBold(true);
+    letra.setPointSize(tamano);
+    QGraphicsTextItem *item = escena->addText(texto, letra);
+    item->setDefaultTextColor(color);
+    item->setPos((ANCHO_PANTALLA - item->boundingRect().width()) / 2, y);
+    return item;
+}
+
+void VistaJuego::mostrarPortada()
+{
+    // pantalla de bienvenida: medellin de noche quedandose sin luz
+    enPortada = true;
+    limpiarEscena();
+    escena->setSceneRect(0, 0, ANCHO_PANTALLA, ALTO_PANTALLA);
+    setSceneRect(0, 0, ANCHO_PANTALLA, ALTO_PANTALLA);
+
+    QLinearGradient cielo(0, 0, 0, ALTO_PANTALLA);
+    cielo.setColorAt(0, QColor(8, 10, 30));
+    cielo.setColorAt(1, QColor(45, 35, 75));
+    escena->setBackgroundBrush(cielo);
+
+    QRandomGenerator *azar = QRandomGenerator::global();
+
+    // estrellas
+    for (int i = 0; i < 70; i++) {
+        float lado = 1 + azar->bounded(3);
+        escena->addEllipse(azar->bounded(ANCHO_PANTALLA), azar->bounded(330), lado, lado,
+                           QPen(Qt::NoPen), QBrush(QColor(255, 255, 255, 120 + azar->bounded(120))));
+    }
+    // la luna
+    escena->addEllipse(790, 50, 64, 64, QPen(Qt::NoPen), QBrush(QColor(240, 236, 205)));
+
+    // las montañas del valle al fondo
+    QPolygonF montanas;
+    montanas << QPointF(0, 420) << QPointF(120, 330) << QPointF(260, 390) << QPointF(400, 300)
+             << QPointF(560, 380) << QPointF(700, 310) << QPointF(860, 370) << QPointF(960, 320)
+             << QPointF(960, 540) << QPointF(0, 540);
+    escena->addPolygon(montanas, QPen(Qt::NoPen), QBrush(QColor(22, 22, 44)));
+
+    // edificios con sus ventanas, casi todas apagadas
+    float x = 0;
+    while (x < ANCHO_PANTALLA) {
+        float ancho = 50 + azar->bounded(50);
+        float alto = 70 + azar->bounded(110);
+        float y = ALTO_PANTALLA - alto;
+        escena->addRect(x, y, ancho, alto, QPen(Qt::NoPen), QBrush(QColor(10, 10, 22)));
+        for (float vy = y + 12; vy < ALTO_PANTALLA - 16; vy += 22) {
+            for (float vx = x + 9; vx < x + ancho - 14; vx += 18) {
+                ventanas.append(escena->addRect(vx, vy, 8, 11, QPen(Qt::NoPen),
+                                                QBrush(QColor(28, 28, 46))));
+            }
+        }
+        x += ancho + 4;
+    }
+
+    ponerTextoCentrado("JIMMY NEUTRON", 40, QColor(250, 205, 50), 70);
+    ponerTextoCentrado("y la noche mas larga de Colombia", 20, Qt::white, 145);
+    ponerTextoCentrado("Antioquia, 1992. Los embalses se secaron y el pais se quedo sin luz.", 11,
+                       QColor(190, 195, 215), 200);
+    textoEmpezar = ponerTextoCentrado("Oprime ESPACIO para empezar", 15, QColor(250, 205, 50), 265);
+}
+
+void VistaJuego::animarPortada()
+{
+    cuadrosPortada++;
+
+    // el letrero de empezar titila
+    textoEmpezar->setVisible((cuadrosPortada / 35) % 2 == 0);
+
+    // de vez en cuando se prende una ventana y al rato se le va la luz
+    if (cuadrosPortada % 8 == 0 && !ventanas.isEmpty()) {
+        QRandomGenerator *azar = QRandomGenerator::global();
+        QGraphicsRectItem *ventana = ventanas[azar->bounded(int(ventanas.size()))];
+        if (azar->bounded(100) < 30) {
+            ventana->setBrush(QColor(250, 205, 50));
+        } else {
+            ventana->setBrush(QColor(28, 28, 46));
+        }
+    }
 }
 
 void VistaJuego::mostrarDificultades()
@@ -241,8 +337,26 @@ QColor VistaJuego::colorDe(const QString &nombre) const
     if (nombre == "ladron") {
         return QColor(40, 110, 60);
     }
+    if (nombre == "goddard") {
+        return QColor(190, 195, 205);
+    }
     // las piezas del generador
     return QColor(240, 200, 40);
+}
+
+QColor VistaJuego::colorDeAccion(int accion) const
+{
+    // goddard cambia de color segun lo que decidio hacer
+    if (accion == ALERTAR) {
+        return QColor(235, 70, 60);
+    }
+    if (accion == ILUMINAR) {
+        return QColor(250, 205, 50);
+    }
+    if (accion == INTERPONERSE) {
+        return QColor(240, 140, 40);
+    }
+    return QColor(90, 205, 110);
 }
 
 void VistaJuego::keyPressEvent(QKeyEvent *evento)
@@ -251,6 +365,14 @@ void VistaJuego::keyPressEvent(QKeyEvent *evento)
         return;
     }
     int tecla = evento->key();
+
+    if (enPortada) {
+        if (tecla == Qt::Key_Space) {
+            enPortada = false;
+            cargarNivel(1);
+        }
+        return;
+    }
 
     if (eligiendo) {
         // en la pantalla de dificultad solo sirven el 1, el 2 y el 3
@@ -315,6 +437,10 @@ void VistaJuego::keyReleaseEvent(QKeyEvent *evento)
 
 void VistaJuego::avanzar()
 {
+    if (enPortada) {
+        animarPortada();
+        return;
+    }
     if (eligiendo) {
         return;
     }
@@ -367,8 +493,12 @@ void VistaJuego::actualizarDibujos()
     if (camaraX > nivel->getAnchoMundo() - ANCHO_PANTALLA) {
         camaraX = nivel->getAnchoMundo() - ANCHO_PANTALLA;
     }
-    if (camaraY < 0) {
-        camaraY = 0;
+    float topeArriba = 0;
+    if (juego->getCiudad() != nullptr) {
+        topeArriba = -MARGEN_MARCADOR;
+    }
+    if (camaraY < topeArriba) {
+        camaraY = topeArriba;
     }
     if (camaraY > nivel->getAltoMundo() - ALTO_PANTALLA) {
         camaraY = nivel->getAltoMundo() - ALTO_PANTALLA;
@@ -420,8 +550,15 @@ void VistaJuego::actualizarCiudad()
         }
     }
 
+    // goddard tambien alumbra un poco
+    Goddard *goddard = ciudad->getGoddard();
+    luces.addEllipse(QPointF(goddard->getX() + goddard->getAncho() / 2,
+                             goddard->getY() + goddard->getAlto() / 2),
+                     goddard->radioLuz(), goddard->radioLuz());
+
     QPainterPath todo;
-    todo.addRect(0, 0, ciudad->getAnchoMundo(), ciudad->getAltoMundo());
+    todo.addRect(0, -MARGEN_MARCADOR, ciudad->getAnchoMundo(),
+                 ciudad->getAltoMundo() + MARGEN_MARCADOR);
     oscuridad->setPath(todo.subtracted(luces));
 
     // los ladrones aturdidos se ven mas claritos
@@ -436,7 +573,17 @@ void VistaJuego::actualizarCiudad()
         } else {
             dibujos[indice]->setBrush(colorDe("ladron"));
         }
+        // cuando goddard lo descubre se pinta por encima de la oscuridad
+        if (ladrones[i]->estaDescubierto()) {
+            dibujos[indice]->setZValue(7);
+        } else {
+            dibujos[indice]->setZValue(0);
+        }
     }
+
+    // el borde de goddard muestra que accion escogio
+    int indiceGoddard = entidades.indexOf(goddard);
+    dibujos[indiceGoddard]->setPen(QPen(colorDeAccion(goddard->getAccion()), 3));
 }
 
 void VistaJuego::dibujarTrayectoria()
@@ -487,6 +634,15 @@ void VistaJuego::actualizarMarcador(float camaraX, float camaraY)
         marcador->mostrarCiudad(segundos, jimmy->getBateria(), ciudad->transformadoresListos(),
                                 ciudad->getTransformadores().size(),
                                 ciudad->getNombreDificultad());
+
+        Goddard *goddard = ciudad->getGoddard();
+        QString acciones[4] = {"SIGUE", "ALERTA", "ILUMINA", "DEFIENDE"};
+        float pesos[4];
+        for (int i = 0; i < 4; i++) {
+            pesos[i] = goddard->getPeso(TipoAccion(i));
+        }
+        marcador->setGoddard(acciones[goddard->getAccion()],
+                             colorDeAccion(goddard->getAccion()), pesos);
         if (nivel->getEstado() == GANADO) {
             mensaje = QString("Volvio la luz a Medellin\nPuntaje: %1\nEnter para jugar de nuevo")
                           .arg(juego->getPuntaje());

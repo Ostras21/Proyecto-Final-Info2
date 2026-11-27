@@ -19,6 +19,7 @@ Ladron::Ladron(const QVector<Vector2D> &ruta, float vision)
     rapidez = 105;
     aturdido = 0;
     descanso = 0;
+    descubierto = 0;
     persiguiendo = false;
     saboteando = false;
     tiempoDesvio = 0;
@@ -29,6 +30,9 @@ Ladron::Ladron(const QVector<Vector2D> &ruta, float vision)
 
 void Ladron::actualizar(float dt)
 {
+    if (descubierto > 0) {
+        descubierto -= dt;
+    }
     if (aturdido > 0) {
         aturdido -= dt;
         return;
@@ -105,6 +109,11 @@ void Ladron::retirarse()
     persiguiendo = false;
 }
 
+void Ladron::descubrir(float segundos)
+{
+    descubierto = segundos;
+}
+
 void Ladron::chocoConPared(bool enX, bool enY)
 {
     if (!enX && !enY) {
@@ -129,6 +138,11 @@ bool Ladron::estaAturdido() const
 bool Ladron::puedeMolestar() const
 {
     return aturdido <= 0 && descanso <= 0;
+}
+
+bool Ladron::estaDescubierto() const
+{
+    return descubierto > 0;
 }
 
 bool Ladron::estaPersiguiendo() const

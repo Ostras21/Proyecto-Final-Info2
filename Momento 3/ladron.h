@@ -19,10 +19,13 @@ public:
     void irA(Vector2D punto);
     void aturdir(float segundos);
     void retirarse();
+    // goddard lo deja ver un momento aunque este en lo oscuro
+    void descubrir(float segundos);
     void chocoConPared(bool enX, bool enY);
 
     bool estaAturdido() const;
     bool puedeMolestar() const;
+    bool estaDescubierto() const;
     bool estaPersiguiendo() const;
 
 private:
@@ -33,6 +36,7 @@ private:
     float aturdido;
     // despues de un golpe o de robar vuelve a su ronda un rato sin molestar
     float descanso;
+    float descubierto;
     bool persiguiendo;
     bool saboteando;
     Vector2D puntoJimmy;

@@ -16,6 +16,7 @@ SOURCES += \
     gallinazo.cpp \
     transformador.cpp \
     ladron.cpp \
+    goddard.cpp \
     dificultad.cpp \
     nivel.cpp \
     nivelembalse.cpp \
@@ -35,6 +36,7 @@ HEADERS += \
     gallinazo.h \
     transformador.h \
     ladron.h \
+    goddard.h \
     dificultad.h \
     nivel.h \
     nivelembalse.h \

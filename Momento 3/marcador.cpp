@@ -23,6 +23,9 @@ Marcador::Marcador()
     cargaGenio = 0;
     genioActivo = false;
     conDolor = false;
+    for (int i = 0; i < 4; i++) {
+        pesosGoddard[i] = 0;
+    }
 }
 
 QRectF Marcador::boundingRect() const
@@ -46,26 +49,32 @@ void Marcador::paint(QPainter *pintor, const QStyleOptionGraphicsItem *opcion, Q
 
     pintarReloj(pintor);
     if (esCiudad) {
-        pintarBateria(pintor, 170);
-        pintarTransformadores(pintor, 390);
-        pintarGenio(pintor, 560);
-        pintarTitulo(pintor, 790, "MEDELLIN");
+        pintarBateria(pintor, 165);
+        pintarTransformadores(pintor, 345);
+        pintarGenio(pintor, 480, 140);
+        pintarGoddard(pintor, 650);
     } else {
         pintarVidas(pintor, 170);
         pintarPiezas(pintor, 310);
-        pintarGenio(pintor, 500);
-        pintarTitulo(pintor, 790, "EMBALSE");
+        pintarGenio(pintor, 500, 180);
     }
 
     // a la derecha va en que nivel esta
     QFont letra = pintor->font();
     letra.setBold(true);
     letra.setPointSize(11);
+    letra.setLetterSpacing(QFont::AbsoluteSpacing, 0);
     pintor->setFont(letra);
     pintor->setPen(Qt::white);
     if (esCiudad) {
-        pintor->drawText(QPointF(790, 44), dificultad.toUpper());
+        pintarTitulo(pintor, 850, "MEDELLIN");
+        pintor->setFont(letra);
+        pintor->setPen(Qt::white);
+        pintor->drawText(QPointF(850, 44), dificultad.toUpper());
     } else {
+        pintarTitulo(pintor, 790, "EMBALSE");
+        pintor->setFont(letra);
+        pintor->setPen(Qt::white);
         pintor->drawText(QPointF(790, 44), "GUATAPE 1992");
     }
 
@@ -153,10 +162,10 @@ void Marcador::pintarBateria(QPainter *pintor, float x)
     // la pila con su puntica
     pintor->setPen(QPen(Qt::white, 2));
     pintor->setBrush(Qt::NoBrush);
-    pintor->drawRoundedRect(QRectF(x, 28, 130, 18), 4, 4);
+    pintor->drawRoundedRect(QRectF(x, 28, 110, 18), 4, 4);
     pintor->setPen(Qt::NoPen);
     pintor->setBrush(Qt::white);
-    pintor->drawRect(QRectF(x + 131, 33, 4, 8));
+    pintor->drawRect(QRectF(x + 111, 33, 4, 8));
 
     QColor color(90, 205, 110);
     if (bateria < 25) {
@@ -165,7 +174,7 @@ void Marcador::pintarBateria(QPainter *pintor, float x)
         color = AMARILLO;
     }
     pintor->setBrush(color);
-    pintor->drawRoundedRect(QRectF(x + 3, 31, 124 * bateria / 100, 12), 2, 2);
+    pintor->drawRoundedRect(QRectF(x + 3, 31, 104 * bateria / 100, 12), 2, 2);
 
     QFont letra = pintor->font();
     letra.setBold(true);
@@ -173,7 +182,7 @@ void Marcador::pintarBateria(QPainter *pintor, float x)
     letra.setLetterSpacing(QFont::AbsoluteSpacing, 0);
     pintor->setFont(letra);
     pintor->setPen(Qt::white);
-    pintor->drawText(QPointF(x + 144, 43), QString("%1%").arg(int(bateria)));
+    pintor->drawText(QPointF(x + 122, 43), QString("%1%").arg(int(bateria)));
 }
 
 void Marcador::pintarTransformadores(QPainter *pintor, float x)
@@ -194,7 +203,7 @@ void Marcador::pintarTransformadores(QPainter *pintor, float x)
     }
 }
 
-void Marcador::pintarGenio(QPainter *pintor, float x)
+void Marcador::pintarGenio(QPainter *pintor, float x, float ancho)
 {
     QString titulo = "GENIO  (G)";
     QColor color(80, 160, 240);
@@ -205,20 +214,45 @@ void Marcador::pintarGenio(QPainter *pintor, float x)
         titulo = "DOLOR DE CABEZA";
         color = QColor(170, 100, 190);
     } else if (cargaGenio < 1) {
-        titulo = "GENIO  CARGANDO";
+        titulo = "GENIO CARGANDO";
     }
     pintarTitulo(pintor, x, titulo);
 
     pintor->setPen(Qt::NoPen);
     pintor->setBrush(VACIO);
-    pintor->drawRoundedRect(QRectF(x, 31, 180, 12), 6, 6);
+    pintor->drawRoundedRect(QRectF(x, 31, ancho, 12), 6, 6);
     pintor->setBrush(color);
-    float lleno = 180 * cargaGenio;
+    float lleno = ancho * cargaGenio;
     if (conDolor) {
-        lleno = 180;
+        lleno = ancho;
     }
     if (lleno > 0) {
         pintor->drawRoundedRect(QRectF(x, 31, lleno, 12), 6, 6);
+    }
+}
+
+void Marcador::pintarGoddard(QPainter *pintor, float x)
+{
+    pintarTitulo(pintor, x, "GODDARD");
+
+    // lo que esta haciendo, con su color
+    QFont letra = pintor->font();
+    letra.setBold(true);
+    letra.setPointSize(11);
+    letra.setLetterSpacing(QFont::AbsoluteSpacing, 0);
+    pintor->setFont(letra);
+    pintor->setPen(colorGoddard);
+    pintor->drawText(QPointF(x, 44), accionGoddard);
+
+    // cuatro barritas con lo que ha aprendido: una por cada accion
+    pintor->setPen(Qt::NoPen);
+    for (int i = 0; i < 4; i++) {
+        float bx = x + 122 + i * 12;
+        pintor->setBrush(VACIO);
+        pintor->drawRect(QRectF(bx, 26, 8, 20));
+        pintor->setBrush(GRIS_CLARO);
+        float alto = 20 * pesosGoddard[i];
+        pintor->drawRect(QRectF(bx, 46 - alto, 8, alto));
     }
 }
 
@@ -284,4 +318,13 @@ void Marcador::setGenio(float carga, bool activo, bool conDolor)
 void Marcador::setMensaje(const QString &texto)
 {
     mensaje = texto;
+}
+
+void Marcador::setGoddard(const QString &accion, const QColor &color, const float pesos[4])
+{
+    accionGoddard = accion;
+    colorGoddard = color;
+    for (int i = 0; i < 4; i++) {
+        pesosGoddard[i] = pesos[i];
+    }
 }
