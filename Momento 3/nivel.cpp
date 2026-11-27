@@ -1,9 +1,10 @@
 #include "nivel.h"
 #include "jimmy.h"
 
-Nivel::Nivel(float anchoMundo, float tiempoLimite)
+Nivel::Nivel(float anchoMundo, float altoMundo, float tiempoLimite)
 {
     this->anchoMundo = anchoMundo;
+    this->altoMundo = altoMundo;
     this->tiempoLimite = tiempoLimite;
     tiempo = 0;
     jimmy = nullptr;
@@ -31,6 +32,11 @@ Jimmy *Nivel::getJimmy() const
 float Nivel::getAnchoMundo() const
 {
     return anchoMundo;
+}
+
+float Nivel::getAltoMundo() const
+{
+    return altoMundo;
 }
 
 float Nivel::tiempoRestante() const

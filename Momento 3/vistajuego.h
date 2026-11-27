@@ -10,9 +10,10 @@ class QGraphicsScene;
 class QGraphicsRectItem;
 class QGraphicsLineItem;
 class QGraphicsEllipseItem;
-class QGraphicsTextItem;
+class QGraphicsPathItem;
 class QTimer;
-class NivelEmbalse;
+class Juego;
+class Marcador;
 
 class VistaJuego : public QGraphicsView
 {
@@ -30,27 +31,40 @@ private slots:
     void avanzar();
 
 private:
-    void cargarNivel();
+    void cargarNivel(int numero);
+    void mostrarDificultades();
+    void limpiarEscena();
     void crearDibujos();
+    void crearDibujosEmbalse();
+    void crearDibujosCiudad();
     void actualizarDibujos();
+    void actualizarEmbalse();
+    void actualizarCiudad();
     void dibujarTrayectoria();
-    void actualizarTextos(float camara);
+    void actualizarMarcador(float camaraX, float camaraY);
     QColor colorDe(const QString &nombre) const;
 
     QGraphicsScene *escena;
     QTimer *reloj;
-    NivelEmbalse *embalse;
+    Juego *juego;
     Controles controles;
+    // mientras se escoge la dificultad el juego no avanza
+    bool eligiendo;
 
     // un rectangulo por entidad, en el mismo orden que las tiene el nivel
     QVector<QGraphicsRectItem *> dibujos;
+    QGraphicsRectItem *dibujoJimmy;
+    Marcador *marcador;
+
+    // cosas que solo tiene el embalse
     QVector<QGraphicsLineItem *> cables;
     // puntos que muestran por donde iria el salto en modo genio
     QVector<QGraphicsEllipseItem *> puntosSalto;
-    QGraphicsRectItem *dibujoJimmy;
     QGraphicsRectItem *dibujoAgua;
-    QGraphicsTextItem *textoEstado;
-    QGraphicsTextItem *textoFinal;
+
+    // cosas que solo tiene la ciudad
+    QVector<QGraphicsRectItem *> barrasCarga;
+    QGraphicsPathItem *oscuridad;
 };
 
 #endif // VISTAJUEGO_H

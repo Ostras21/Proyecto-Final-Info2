@@ -1,10 +1,16 @@
 #include "jimmy.h"
 
+#include <cmath>
+#include <stdexcept>
+
 // que tanto puede corregir el rumbo en el aire despues de soltarse
 const float CONTROL_AIRE = 350;
 const float DURACION_GENIO = 6;
 const float DURACION_DOLOR = 4;
 const float ESPERA_GENIO = 8;
+// velocidad a la que se estabiliza la patineta
+const float RAPIDEZ_PATINETA = 260;
+const float GASTO_BATERIA = 0.12f;
 
 Jimmy::Jimmy(float x, float y)
     : Entidad("jimmy", x, y, 32, 48)
@@ -20,6 +26,10 @@ Jimmy::Jimmy(float x, float y)
     dolorCabeza = 0;
     esperaGenio = 0;
     tiempoInmune = 0;
+    enPatineta = false;
+    friccion = 0;
+    fuerzaMotor = 0;
+    bateria = 100;
     enSuelo = false;
     colgado = false;
     lanzado = false;
@@ -46,6 +56,27 @@ void Jimmy::actualizar(float dt)
     }
     if (tiempoInmune > 0) {
         tiempoInmune -= dt;
+    }
+
+    if (enPatineta) {
+        // segunda ley de newton con friccion: m * a = F - b * v
+        // por eso no arranca ni frena de una
+        float fuerza = fuerzaMotor;
+        if (bateria <= 0 || conDolorDeCabeza()) {
+            fuerza *= 0.6f;
+        }
+        float ax = (fuerza * empuje.x - friccion * vel.x) / masaTotal();
+        float ay = (fuerza * empuje.y - friccion * vel.y) / masaTotal();
+        vel.x += ax * dt;
+        vel.y += ay * dt;
+        pos.x += vel.x * dt;
+        pos.y += vel.y * dt;
+
+        bateria -= GASTO_BATERIA * dt;
+        if (bateria < 0) {
+            bateria = 0;
+        }
+        return;
     }
 
     // colgado lo mueve el gancho
@@ -187,6 +218,18 @@ bool Jimmy::genioListo() const
     return tiempoGenio <= 0 && dolorCabeza <= 0 && esperaGenio <= 0;
 }
 
+float Jimmy::cargaGenio() const
+{
+    if (enModoGenio()) {
+        // mientras lo usa se va gastando
+        return tiempoGenio / DURACION_GENIO;
+    }
+    if (conDolorDeCabeza()) {
+        return 0;
+    }
+    return 1 - esperaGenio / ESPERA_GENIO;
+}
+
 float Jimmy::factorTiempo() const
 {
     // en modo genio todo lo demas va a la mitad de velocidad
@@ -236,4 +279,49 @@ float Jimmy::rapidezActual() const
 float Jimmy::getGravedad() const
 {
     return gravedad;
+}
+
+void Jimmy::usarPatineta(float friccion)
+{
+    if (friccion <= 0) {
+        throw std::invalid_argument("la friccion de la patineta debe ser mayor que cero");
+    }
+    enPatineta = true;
+    this->friccion = friccion;
+    // la fuerza se escoge para que la velocidad final sea siempre la misma
+    fuerzaMotor = friccion * RAPIDEZ_PATINETA;
+    // visto desde arriba ocupa un cuadrado
+    alto = ancho;
+}
+
+void Jimmy::acelerar(int direccionX, int direccionY)
+{
+    empuje = Vector2D(direccionX, direccionY);
+    // en diagonal no debe ir mas rapido
+    float largo = std::sqrt(empuje.x * empuje.x + empuje.y * empuje.y);
+    if (largo > 0) {
+        empuje.x /= largo;
+        empuje.y /= largo;
+    }
+}
+
+void Jimmy::perderBateria(float cantidad)
+{
+    bateria -= cantidad;
+    if (bateria < 0) {
+        bateria = 0;
+    }
+}
+
+void Jimmy::recargarBateria(float cantidad)
+{
+    bateria += cantidad;
+    if (bateria > 100) {
+        bateria = 100;
+    }
+}
+
+float Jimmy::getBateria() const
+{
+    return bateria;
 }

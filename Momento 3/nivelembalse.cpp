@@ -7,6 +7,7 @@
 #include "gallinazo.h"
 
 const float ANCHO_EMBALSE = 3600;
+const float ALTO_EMBALSE = 540;
 const float TIEMPO_EMBALSE = 180;
 const float Y_ORILLA = 380;
 const float Y_AGUA_INICIAL = 400;
@@ -21,7 +22,7 @@ const float ESPERA_GANCHO = 0.5f;
 const float TIEMPO_INMUNE = 1.5f;
 
 NivelEmbalse::NivelEmbalse()
-    : Nivel(ANCHO_EMBALSE, TIEMPO_EMBALSE)
+    : Nivel(ANCHO_EMBALSE, ALTO_EMBALSE, TIEMPO_EMBALSE)
 {
     plataformaActual = nullptr;
     ganchoActual = nullptr;

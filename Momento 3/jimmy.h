@@ -29,7 +29,16 @@ public:
     bool enModoGenio() const;
     bool conDolorDeCabeza() const;
     bool genioListo() const;
+    // de 0 a 1, para pintar la barra
+    float cargaGenio() const;
     float factorTiempo() const;
+
+    // nivel de la ciudad: se mueve en patineta visto desde arriba
+    void usarPatineta(float friccion);
+    void acelerar(int direccionX, int direccionY);
+    void perderBateria(float cantidad);
+    void recargarBateria(float cantidad);
+    float getBateria() const;
 
     void perderVida();
     void volverInmune(float segundos);
@@ -57,6 +66,11 @@ private:
     float dolorCabeza;
     float esperaGenio;
     float tiempoInmune;
+    bool enPatineta;
+    float friccion;
+    float fuerzaMotor;
+    float bateria;
+    Vector2D empuje;
     bool enSuelo;
     bool colgado;
     // cuando sale volando de un gancho solo puede corregir un poco en el aire

@@ -61,6 +61,12 @@ void Entidad::setPosicion(float x, float y)
     pos.y = y;
 }
 
+void Entidad::setVelocidad(float vx, float vy)
+{
+    vel.x = vx;
+    vel.y = vy;
+}
+
 void Entidad::setActiva(bool valor)
 {
     activa = valor;

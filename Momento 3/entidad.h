@@ -26,6 +26,7 @@ public:
     bool estaActiva() const;
 
     void setPosicion(float x, float y);
+    void setVelocidad(float vx, float vy);
     void setActiva(bool valor);
 
 protected:

@@ -14,8 +14,14 @@ SOURCES += \
     gancho.cpp \
     pieza.cpp \
     gallinazo.cpp \
+    transformador.cpp \
+    ladron.cpp \
+    dificultad.cpp \
     nivel.cpp \
     nivelembalse.cpp \
+    nivelciudad.cpp \
+    juego.cpp \
+    marcador.cpp \
     vistajuego.cpp
 
 HEADERS += \
@@ -27,6 +33,12 @@ HEADERS += \
     gancho.h \
     pieza.h \
     gallinazo.h \
+    transformador.h \
+    ladron.h \
+    dificultad.h \
     nivel.h \
     nivelembalse.h \
+    nivelciudad.h \
+    juego.h \
+    marcador.h \
     vistajuego.h

@@ -22,7 +22,7 @@ enum EstadoNivel { JUGANDO, GANADO, PERDIDO };
 class Nivel
 {
 public:
-    Nivel(float anchoMundo, float tiempoLimite);
+    Nivel(float anchoMundo, float altoMundo, float tiempoLimite);
     virtual ~Nivel();
 
     virtual void actualizar(float dt, const Controles &controles) = 0;
@@ -30,6 +30,7 @@ public:
     const QVector<Entidad *> &getEntidades() const;
     Jimmy *getJimmy() const;
     float getAnchoMundo() const;
+    float getAltoMundo() const;
     float tiempoRestante() const;
     EstadoNivel getEstado() const;
 
@@ -41,6 +42,7 @@ protected:
     QVector<Entidad *> entidades;
     Jimmy *jimmy;
     float anchoMundo;
+    float altoMundo;
     float tiempoLimite;
     float tiempo;
     EstadoNivel estado;

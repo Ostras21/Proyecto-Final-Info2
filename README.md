@@ -12,30 +12,60 @@ Abrir `Momento 3/JimmyNeutron.pro` con Qt Creator (Qt 6) y ejecutar.
 
 ## Controles
 
+Nivel 1, el embalse:
+
 - Flechas o A/D: caminar. Colgado de un gancho sirven para columpiarse.
 - Espacio o flecha arriba: saltar, o soltarse del gancho.
-- G: momento de genio. Todo va más lento unos segundos y se ve por dónde va a ir el
-  salto, pero después a Jimmy le duele la cabeza y camina más despacio.
-- R: volver a empezar cuando se gana o se pierde.
+
+Nivel 2, Medellín a oscuras:
+
+- Flechas o WASD: mover la patineta. Tiene inercia, no frena de una.
+- Quedarse al lado de un transformador para irlo cargando.
+
+En los dos:
+
+- G: momento de genio. Todo va más lento unos segundos y después a Jimmy le duele
+  la cabeza. En el embalse muestra por dónde va a ir el salto y en la ciudad sirve
+  para aturdir a los ladrones al tocarlos.
+- Enter: pasar al siguiente nivel cuando se gana.
+- R: volver a empezar el nivel cuando se gana o se pierde.
+
+Antes de entrar a la ciudad sale una pantalla para escoger la dificultad con las
+teclas 1, 2 o 3 (fácil, normal, difícil). Si se pierde en la ciudad, con Enter se
+vuelve a esa pantalla para probar con otra.
 
 ## Avance
 
-Ya está armado el primer nivel, el embalse de Guatapé que se está secando. Hay que
-recoger las cinco piezas del generador y llevarlas a la casa de máquinas del final
-antes de que se acaben los tres minutos. Jimmy tiene tres vidas y pierde una cada vez
-que se cae al agua.
+Ya están los dos niveles, todavía dibujados con rectángulos.
+
+**Nivel 1, el embalse.** Hay que recoger las cinco piezas del generador y llevarlas a
+la casa de máquinas antes de que se acaben los tres minutos. Jimmy tiene tres vidas y
+pierde una cada vez que se cae al agua.
+
+**Nivel 2, Medellín a oscuras.** Se ve desde arriba y solo se alcanza a ver lo que
+alumbra la linterna. Hay que cargar los cuatro transformadores antes de que amanezca.
+Los ladrones de cable roban batería y no dejan cargar si están cerca. En algún
+momento de la noche llega la hora Gaviria y el reloj se adelanta.
+
+Clases:
 
 - `Entidad`: clase base de todo lo que aparece en el juego.
-- `Jimmy`: camina y salta con movimiento parabólico. Cada pieza que carga le suma
-  masa y por eso salta menos.
+- `Jimmy`: en el embalse camina y salta con movimiento parabólico, y cada pieza que
+  carga le suma masa. En la ciudad va en patineta con inercia y fricción.
 - `Plataforma` y `Balsa`: la balsa hereda de la plataforma y se hunde como un
   oscilador amortiguado cuando Jimmy le cae encima.
-- `Gancho`: cuelga de un cable y se mueve como un péndulo. Al soltarse, Jimmy sale
-  con la velocidad que llevaba la punta.
+- `Gancho`: cuelga de un cable y se mueve como un péndulo.
 - `Pieza`: las partes del generador.
-- `Gallinazo`: vigila una zona y se lanza en picada (tiro parabólico) hacia donde
-  está Jimmy. Si lo alcanza le tumba la última pieza que recogió.
-- `Nivel` y `NivelEmbalse`: el nivel es el dueño de las entidades. El agua va bajando
-  con el tiempo y las balsas bajan con ella.
+- `Gallinazo`: vigila una zona y se lanza en picada hacia donde está Jimmy.
+- `Transformador`: se carga como un capacitor en un circuito RC mientras Jimmy está
+  cerca, y se descarga si lo dejan a medias.
+- `Ladron`: hace su ronda por las calles y persigue a Jimmy si lo ve.
+- `Nivel`, `NivelEmbalse` y `NivelCiudad`: cada nivel es el dueño de sus entidades.
+- `Juego`: lleva en qué nivel va la partida, la dificultad y el puntaje.
+- `VistaJuego`: la ventana, el teclado y el dibujo.
+- `Marcador`: el tablero de arriba con el reloj, las vidas, las piezas, la batería y
+  la barra del genio. Se pinta a mano con `QPainter`.
 
-Todavía se dibuja todo con rectángulos, los sprites se ponen más adelante.
+La dificultad está en `PerfilDificultad`. No cambia solo números: en difícil el ladrón
+más cercano va a dañar el transformador que se está cargando, la patineta resbala más
+y los transformadores se descargan más rápido.
