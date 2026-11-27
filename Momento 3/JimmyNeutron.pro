@@ -23,6 +23,7 @@ SOURCES += \
     nivelciudad.cpp \
     juego.cpp \
     marcador.cpp \
+    sprite.cpp \
     vistajuego.cpp
 
 HEADERS += \
@@ -43,4 +44,8 @@ HEADERS += \
     nivelciudad.h \
     juego.h \
     marcador.h \
+    sprite.h \
     vistajuego.h
+
+RESOURCES += \
+    recursos.qrc

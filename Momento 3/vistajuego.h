@@ -15,6 +15,8 @@ class QGraphicsTextItem;
 class QTimer;
 class Juego;
 class Marcador;
+class Sprite;
+class Entidad;
 
 class VistaJuego : public QGraphicsView
 {
@@ -47,7 +49,7 @@ private:
     void actualizarCiudad();
     void dibujarTrayectoria();
     void actualizarMarcador(float camaraX, float camaraY);
-    QColor colorDe(const QString &nombre) const;
+    Sprite *crearSprite(Entidad *entidad, bool esCiudad);
     QColor colorDeAccion(int accion) const;
 
     QGraphicsScene *escena;
@@ -58,9 +60,14 @@ private:
     bool enPortada;
     bool eligiendo;
 
-    // un rectangulo por entidad, en el mismo orden que las tiene el nivel
-    QVector<QGraphicsRectItem *> dibujos;
-    QGraphicsRectItem *dibujoJimmy;
+    // un dibujo por entidad, en el mismo orden que las tiene el nivel
+    QVector<QGraphicsItem *> dibujos;
+    // el mismo dibujo pero como sprite, o nullptr si es una plataforma
+    QVector<Sprite *> sprites;
+    QVector<QPointF> desfases;
+    QVector<QPointF> posAnterior;
+    Sprite *spriteJimmy;
+    bool mirandoIzquierda;
     Marcador *marcador;
 
     // cosas de la portada
@@ -73,6 +80,7 @@ private:
     // puntos que muestran por donde iria el salto en modo genio
     QVector<QGraphicsEllipseItem *> puntosSalto;
     QGraphicsRectItem *dibujoAgua;
+    QGraphicsRectItem *fondoAgua;
 
     // cosas que solo tiene la ciudad
     QVector<QGraphicsRectItem *> barrasCarga;

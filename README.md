@@ -38,7 +38,7 @@ vuelve a esa pantalla para probar con otra.
 
 ## Avance
 
-Ya están los dos niveles, todavía dibujados con rectángulos.
+Ya están los dos niveles con sus gráficos.
 
 **Nivel 1, el embalse.** Hay que recoger las cinco piezas del generador y llevarlas a
 la casa de máquinas antes de que se acaben los tres minutos. Jimmy tiene tres vidas y
@@ -68,6 +68,8 @@ Clases:
 - `Nivel`, `NivelEmbalse` y `NivelCiudad`: cada nivel es el dueño de sus entidades.
 - `Juego`: lleva en qué nivel va la partida, la dificultad y el puntaje.
 - `VistaJuego`: la ventana, el teclado y el dibujo.
+- `Sprite`: el dibujo animado de cada entidad. Recorta el cuadro que toca de una hoja
+  de imágenes que tiene una animación por fila.
 - `Marcador`: el tablero de arriba con el reloj, las vidas, las piezas, la batería y
   la barra del genio. Se pinta a mano con `QPainter`.
 
@@ -82,3 +84,6 @@ y cuatro barritas con los pesos.
 La dificultad está en `PerfilDificultad`. No cambia solo números: en difícil el ladrón
 más cercano va a dañar el transformador que se está cargando, la patineta resbala más
 y los transformadores se descargan más rápido.
+
+Las imágenes están en `Momento 3/sprites` y entran al programa por `recursos.qrc`,
+así quedan metidas dentro del ejecutable.

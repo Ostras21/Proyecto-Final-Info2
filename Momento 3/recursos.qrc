@@ -1,0 +1,24 @@
+<RCC>
+    <qresource prefix="/">
+        <file>sprites/jimmy.png</file>
+        <file>sprites/patineta.png</file>
+        <file>sprites/goddard.png</file>
+        <file>sprites/ladron.png</file>
+        <file>sprites/gallinazo.png</file>
+        <file>sprites/balsa.png</file>
+        <file>sprites/gancho.png</file>
+        <file>sprites/turbina.png</file>
+        <file>sprites/iman.png</file>
+        <file>sprites/bobina.png</file>
+        <file>sprites/eje.png</file>
+        <file>sprites/carcasa.png</file>
+        <file>sprites/transformador.png</file>
+        <file>sprites/casa.png</file>
+        <file>sprites/tierra.png</file>
+        <file>sprites/pasto.png</file>
+        <file>sprites/asfalto.png</file>
+        <file>sprites/techo1.png</file>
+        <file>sprites/techo2.png</file>
+        <file>sprites/techo3.png</file>
+    </qresource>
+</RCC>

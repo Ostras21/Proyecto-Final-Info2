@@ -1,6 +1,7 @@
 #include "vistajuego.h"
 #include "juego.h"
 #include "marcador.h"
+#include "sprite.h"
 #include "nivelembalse.h"
 #include "nivelciudad.h"
 #include "jimmy.h"
@@ -13,6 +14,7 @@
 #include <QGraphicsRectItem>
 #include <QGraphicsLineItem>
 #include <QGraphicsEllipseItem>
+#include <QGraphicsPixmapItem>
 #include <QGraphicsPathItem>
 #include <QGraphicsTextItem>
 #include <QPainterPath>
@@ -22,6 +24,7 @@
 #include <QKeyEvent>
 #include <QMessageBox>
 #include <QTimer>
+#include <cmath>
 #include <stdexcept>
 
 const int ANCHO_PANTALLA = 960;
@@ -34,6 +37,17 @@ const float ANCHO_BARRA = 44;
 const float LUZ_TRANSFORMADOR = 170;
 // en la ciudad la camara puede subir un poco mas para que el marcador no tape la calle de arriba
 const float MARGEN_MARCADOR = 60;
+// cuanto baja el dibujo de jimmy cuando cuelga, para que las manos queden en el gancho
+const float BAJAR_COLGADO = 28;
+// altura del centro del cuerpo de goddard dentro de su cuadro
+const float CENTRO_GODDARD = 31;
+// punto del dibujo del gancho donde se agarra jimmy, y cuanto hay de ahi a la argolla
+const float CURVA_GANCHO_X = 13;
+const float CURVA_GANCHO_Y = 36;
+const float LARGO_GANCHO = 34;
+// donde queda la puerta dentro del dibujo de la casa, y la altura de la orilla
+const float PUERTA_CASA = 122;
+const float Y_ORILLA_FINAL = 380;
 
 VistaJuego::VistaJuego(QWidget *parent)
     : QGraphicsView(parent)
@@ -67,31 +81,34 @@ void VistaJuego::cargarNivel(int numero)
 {
     try {
         juego->iniciarNivel(numero);
+
+        // se borran los dibujos del nivel anterior y se hacen los del nuevo
+        limpiarEscena();
+        Nivel *nivel = juego->getNivel();
+        escena->setSceneRect(0, 0, nivel->getAnchoMundo(), nivel->getAltoMundo());
+        controles = Controles();
+        mirandoIzquierda = false;
+        crearDibujos();
     } catch (const std::exception &error) {
-        // si el nivel no se pudo armar se avisa y se sigue con el que estaba
+        // puede fallar el nivel o que falte una imagen: se avisa en vez de cerrarse
         QMessageBox::critical(this, "No se pudo cargar el nivel", error.what());
-        return;
     }
-
-    // se borran los dibujos del nivel anterior y se hacen los del nuevo
-    limpiarEscena();
-
-    Nivel *nivel = juego->getNivel();
-    escena->setSceneRect(0, 0, nivel->getAnchoMundo(), nivel->getAltoMundo());
-    controles = Controles();
-    crearDibujos();
 }
 
 void VistaJuego::limpiarEscena()
 {
     escena->clear();
     dibujos.clear();
+    sprites.clear();
+    desfases.clear();
+    posAnterior.clear();
     cables.clear();
     puntosSalto.clear();
     barrasCarga.clear();
     ventanas.clear();
     textoEmpezar = nullptr;
     dibujoAgua = nullptr;
+    fondoAgua = nullptr;
     oscuridad = nullptr;
     marcador = nullptr;
 }
@@ -237,17 +254,64 @@ void VistaJuego::crearDibujos()
         crearDibujosCiudad();
     }
 
-    // por ahora todo son rectangulos, despues se cambian por los sprites
     Nivel *nivel = juego->getNivel();
+    bool esCiudad = juego->getCiudad() != nullptr;
     const QVector<Entidad *> &entidades = nivel->getEntidades();
     for (int i = 0; i < entidades.size(); i++) {
         Entidad *entidad = entidades[i];
-        QGraphicsRectItem *dibujo = escena->addRect(0, 0, entidad->getAncho(), entidad->getAlto(),
-                                                    QPen(Qt::black),
-                                                    QBrush(colorDe(entidad->getNombre())));
-        dibujos.append(dibujo);
+        posAnterior.append(QPointF(entidad->getX(), entidad->getY()));
+
+        if (entidad->getNombre() == "plataforma") {
+            // las plataformas cambian de tamaño, por eso van con mosaico y no con sprite
+            QGraphicsRectItem *tierra = escena->addRect(0, 0, entidad->getAncho(), entidad->getAlto(),
+                                                        QPen(Qt::NoPen),
+                                                        QBrush(QPixmap(":/sprites/tierra.png")));
+            QGraphicsRectItem *pasto = new QGraphicsRectItem(0, 0, entidad->getAncho(), 10, tierra);
+            pasto->setPen(Qt::NoPen);
+            pasto->setBrush(QBrush(QPixmap(":/sprites/pasto.png")));
+            dibujos.append(tierra);
+            sprites.append(nullptr);
+            desfases.append(QPointF(0, 0));
+            continue;
+        }
+
+        Sprite *sprite = crearSprite(entidad, esCiudad);
+        escena->addItem(sprite);
+        dibujos.append(sprite);
+        sprites.append(sprite);
+
+        // donde queda el dibujo con respecto a la caja de la entidad: casi todos van centrados
+        float dx = entidad->getAncho() / 2 - sprite->getAnchoCuadro() / 2.0f;
+        float dy = entidad->getAlto() / 2 - sprite->getAltoCuadro() / 2.0f;
+        if (!esCiudad && entidad->getNombre() == "jimmy") {
+            // jimmy va parado sobre el borde de abajo de su caja
+            dy = entidad->getAlto() - sprite->getAltoCuadro();
+        } else if (entidad->getNombre() == "balsa") {
+            // la balsa se alinea por arriba, que es donde se para jimmy
+            dy = 0;
+        } else if (entidad->getNombre() == "gancho") {
+            // la caja del gancho es la curva de abajo; la argolla queda por encima
+            dx = entidad->getAncho() / 2 - CURVA_GANCHO_X;
+            dy = entidad->getAlto() / 2 - CURVA_GANCHO_Y;
+            sprite->setTransformOriginPoint(CURVA_GANCHO_X, CURVA_GANCHO_Y);
+            sprite->setTransformationMode(Qt::SmoothTransformation);
+        }
+        if (esCiudad) {
+            // vistos desde arriba giran sobre su centro
+            QPointF centro(sprite->getAnchoCuadro() / 2.0, sprite->getAltoCuadro() / 2.0);
+            if (entidad->getNombre() == "goddard") {
+                // el cuerpo de goddard queda en la parte de abajo del cuadro
+                dy = entidad->getAlto() / 2 - CENTRO_GODDARD;
+                centro.setY(CENTRO_GODDARD);
+            }
+            sprite->setTransformOriginPoint(centro);
+            sprite->setTransformationMode(Qt::SmoothTransformation);
+        }
+        desfases.append(QPointF(dx, dy));
+
         if (entidad == nivel->getJimmy()) {
-            dibujoJimmy = dibujo;
+            spriteJimmy = sprite;
+            sprite->setZValue(3);
         }
     }
 
@@ -259,18 +323,104 @@ void VistaJuego::crearDibujos()
     actualizarDibujos();
 }
 
+Sprite *VistaJuego::crearSprite(Entidad *entidad, bool esCiudad)
+{
+    QString nombre = entidad->getNombre();
+    if (nombre == "jimmy" && esCiudad) {
+        return new Sprite("patineta", 44, 70);
+    }
+    if (nombre == "jimmy") {
+        return new Sprite("jimmy", 56, 88);
+    }
+    if (nombre == "goddard") {
+        return new Sprite("goddard", 32, 50);
+    }
+    if (nombre == "ladron") {
+        return new Sprite("ladron", 52, 52);
+    }
+    if (nombre == "gallinazo") {
+        Sprite *sprite = new Sprite("gallinazo", 72, 53);
+        sprite->setAnimacion(0, 2);
+        return sprite;
+    }
+    if (nombre == "balsa") {
+        return new Sprite("balsa", 118, 14);
+    }
+    if (nombre == "gancho") {
+        return new Sprite("gancho", 26, 46);
+    }
+    if (nombre == "transformador") {
+        return new Sprite("transformador", 56, 33);
+    }
+    // lo que queda son las piezas del generador, cada una con una imagen de su mismo nombre
+    return new Sprite(nombre, 28, 28);
+}
+
 void VistaJuego::crearDibujosEmbalse()
 {
     NivelEmbalse *embalse = juego->getEmbalse();
-    escena->setBackgroundBrush(QColor(150, 200, 235));
+    float ancho = embalse->getAnchoMundo();
+
+    QLinearGradient cielo(0, 0, 0, ALTO_PANTALLA);
+    cielo.setColorAt(0, QColor(96, 168, 230));
+    cielo.setColorAt(1, QColor(196, 226, 244));
+    escena->setBackgroundBrush(cielo);
+
+    // montañas de fondo que se repiten a lo largo del embalse
+    for (float x = -100; x < ancho; x += 520) {
+        QPolygonF lejos;
+        lejos << QPointF(x, 420) << QPointF(x + 170, 250) << QPointF(x + 300, 330)
+              << QPointF(x + 420, 230) << QPointF(x + 620, 420);
+        escena->addPolygon(lejos, QPen(Qt::NoPen), QBrush(QColor(122, 164, 150)))->setZValue(-9);
+        QPolygonF cerca;
+        cerca << QPointF(x + 200, 440) << QPointF(x + 380, 320) << QPointF(x + 520, 380)
+              << QPointF(x + 640, 300) << QPointF(x + 780, 440);
+        escena->addPolygon(cerca, QPen(Qt::NoPen), QBrush(QColor(92, 142, 110)))->setZValue(-8);
+    }
+
+    // la piedra del peñol con su escalera en zigzag
+    QPolygonF piedra;
+    piedra << QPointF(1980, 430) << QPointF(2010, 250) << QPointF(2060, 150) << QPointF(2130, 110)
+           << QPointF(2200, 125) << QPointF(2250, 200) << QPointF(2290, 430);
+    escena->addPolygon(piedra, QPen(QColor(70, 70, 76), 2), QBrush(QColor(112, 112, 120)))->setZValue(-7);
+    QPolygonF escalera;
+    for (int i = 0; i < 9; i++) {
+        float x = 2120;
+        if (i % 2 == 1) {
+            x = 2150;
+        }
+        escalera << QPointF(x, 400 - i * 32);
+    }
+    for (int i = 0; i + 1 < escalera.size(); i++) {
+        escena->addLine(QLineF(escalera[i], escalera[i + 1]), QPen(QColor(226, 222, 206), 3))
+            ->setZValue(-7);
+    }
+
+    // unas nubes
+    QRandomGenerator *azar = QRandomGenerator::global();
+    for (float x = 100; x < ancho; x += 340) {
+        float y = 70 + azar->bounded(90);
+        escena->addEllipse(x, y, 110, 34, QPen(Qt::NoPen), QBrush(QColor(255, 255, 255, 210)))
+            ->setZValue(-6);
+        escena->addEllipse(x + 30, y - 16, 70, 36, QPen(Qt::NoPen),
+                           QBrush(QColor(255, 255, 255, 210)))->setZValue(-6);
+    }
 
     // casa de maquinas, donde se entregan las piezas
-    escena->addRect(embalse->getXCasa(), 260, embalse->getAnchoCasa(), 120,
-                    QPen(Qt::black), QBrush(QColor(170, 170, 160)));
+    // la puerta queda en la mitad de la zona de entrega y la base sobre la orilla
+    QPixmap imagenCasa(":/sprites/casa.png");
+    QGraphicsPixmapItem *casa = escena->addPixmap(imagenCasa);
+    casa->setPos(embalse->getXCasa() + embalse->getAnchoCasa() / 2 - PUERTA_CASA,
+                 Y_ORILLA_FINAL - imagenCasa.height());
+    casa->setZValue(-1);
 
     const QVector<Gancho *> &ganchos = embalse->getGanchos();
     for (int i = 0; i < ganchos.size(); i++) {
-        cables.append(escena->addLine(0, 0, 0, 0, QPen(QColor(60, 60, 60), 3)));
+        // la grua de donde cuelga el cable
+        Vector2D pivote = ganchos[i]->getPivote();
+        escena->addRect(pivote.x - 90, pivote.y - 12, 180, 10, QPen(QColor(50, 50, 56)),
+                        QBrush(QColor(214, 170, 50)))->setZValue(-2);
+        cables.append(escena->addLine(0, 0, 0, 0, QPen(QColor(50, 50, 56), 3)));
     }
 
     for (int i = 0; i < PUNTOS_TRAYECTORIA; i++) {
@@ -280,9 +430,12 @@ void VistaJuego::crearDibujosEmbalse()
         puntosSalto.append(punto);
     }
 
-    // el agua va por delante y medio transparente
-    dibujoAgua = escena->addRect(0, 0, embalse->getAnchoMundo(), ALTO_PANTALLA,
-                                 QPen(Qt::NoPen), QBrush(QColor(40, 110, 190, 150)));
+    // el agua son dos capas: una de fondo y otra medio transparente por delante
+    fondoAgua = escena->addRect(0, 0, ancho, ALTO_PANTALLA, QPen(Qt::NoPen),
+                                QBrush(QColor(46, 104, 170)));
+    fondoAgua->setZValue(-3);
+    dibujoAgua = escena->addRect(0, 0, ancho, ALTO_PANTALLA, QPen(QColor(200, 230, 250), 2),
+                                 QBrush(QColor(40, 110, 190, 150)));
     dibujoAgua->setZValue(5);
 }
 
@@ -290,11 +443,16 @@ void VistaJuego::crearDibujosCiudad()
 {
     NivelCiudad *ciudad = juego->getCiudad();
     // el fondo son las calles
-    escena->setBackgroundBrush(QColor(70, 70, 75));
+    escena->setBackgroundBrush(QBrush(QPixmap(":/sprites/asfalto.png")));
 
+    // cada manzana tiene su anden y un techo distinto
+    QString techos[3] = {":/sprites/techo1.png", ":/sprites/techo2.png", ":/sprites/techo3.png"};
     const QVector<QRectF> &edificios = ciudad->getEdificios();
     for (int i = 0; i < edificios.size(); i++) {
-        escena->addRect(edificios[i], QPen(Qt::black), QBrush(QColor(125, 105, 95)));
+        escena->addRect(edificios[i].adjusted(-7, -7, 7, 7), QPen(Qt::NoPen),
+                        QBrush(QColor(150, 150, 146)))->setZValue(-2);
+        escena->addRect(edificios[i], QPen(QColor(40, 36, 36), 2),
+                        QBrush(QPixmap(techos[i % 3])))->setZValue(-1);
     }
 
     // una barra encima de cada transformador para ver como va la carga
@@ -302,46 +460,17 @@ void VistaJuego::crearDibujosCiudad()
     for (int i = 0; i < transformadores.size(); i++) {
         float x = transformadores[i]->getX() - 4;
         float y = transformadores[i]->getY() - 12;
-        escena->addRect(x, y, ANCHO_BARRA, 6, QPen(Qt::black), QBrush(QColor(40, 40, 40)));
+        escena->addRect(x, y, ANCHO_BARRA, 6, QPen(Qt::black), QBrush(QColor(40, 40, 40)))
+            ->setZValue(4);
         QGraphicsRectItem *barra = escena->addRect(x, y, 0, 6, QPen(Qt::NoPen),
                                                    QBrush(QColor(250, 210, 40)));
-        barra->setZValue(1);
+        barra->setZValue(4);
         barrasCarga.append(barra);
     }
 
     // todo lo que no este alumbrado queda tapado
     oscuridad = escena->addPath(QPainterPath(), QPen(Qt::NoPen), QBrush(QColor(0, 0, 10, 240)));
     oscuridad->setZValue(6);
-}
-
-QColor VistaJuego::colorDe(const QString &nombre) const
-{
-    if (nombre == "jimmy") {
-        return QColor(200, 40, 40);
-    }
-    if (nombre == "plataforma") {
-        return QColor(120, 90, 60);
-    }
-    if (nombre == "balsa") {
-        return QColor(190, 150, 90);
-    }
-    if (nombre == "gancho") {
-        return QColor(90, 90, 95);
-    }
-    if (nombre == "gallinazo") {
-        return QColor(30, 30, 30);
-    }
-    if (nombre == "transformador") {
-        return QColor(130, 140, 150);
-    }
-    if (nombre == "ladron") {
-        return QColor(40, 110, 60);
-    }
-    if (nombre == "goddard") {
-        return QColor(190, 195, 205);
-    }
-    // las piezas del generador
-    return QColor(240, 200, 40);
 }
 
 QColor VistaJuego::colorDeAccion(int accion) const
@@ -455,33 +584,54 @@ void VistaJuego::avanzar()
 
 void VistaJuego::actualizarDibujos()
 {
+    float dt = MS_POR_CUADRO / 1000.0f;
     Nivel *nivel = juego->getNivel();
+    bool esCiudad = juego->getCiudad() != nullptr;
     const QVector<Entidad *> &entidades = nivel->getEntidades();
-    for (int i = 0; i < entidades.size(); i++) {
-        dibujos[i]->setPos(entidades[i]->getX(), entidades[i]->getY());
-        dibujos[i]->setVisible(entidades[i]->estaActiva());
-    }
 
-    // jimmy cambia de color segun como este
-    Jimmy *jimmy = nivel->getJimmy();
-    if (jimmy->enModoGenio()) {
-        dibujoJimmy->setBrush(QColor(60, 140, 230));
-    } else if (jimmy->conDolorDeCabeza()) {
-        dibujoJimmy->setBrush(QColor(140, 70, 150));
-    } else {
-        dibujoJimmy->setBrush(colorDe("jimmy"));
-    }
-    // recien golpeado se ve medio transparente
-    if (jimmy->esInmune()) {
-        dibujoJimmy->setOpacity(0.5);
-    } else {
-        dibujoJimmy->setOpacity(1);
+    for (int i = 0; i < entidades.size(); i++) {
+        Entidad *entidad = entidades[i];
+        dibujos[i]->setPos(entidad->getX() + desfases[i].x(), entidad->getY() + desfases[i].y());
+        dibujos[i]->setVisible(entidad->estaActiva());
+
+        if (sprites[i] == nullptr) {
+            continue;
+        }
+        sprites[i]->animar(dt);
+
+        // hacia donde se movio desde el cuadro pasado
+        float movX = entidad->getX() - posAnterior[i].x();
+        float movY = entidad->getY() - posAnterior[i].y();
+        posAnterior[i] = QPointF(entidad->getX(), entidad->getY());
+        bool seMovio = std::fabs(movX) + std::fabs(movY) > 0.3f;
+
+        if (esCiudad && seMovio && entidad->getNombre() != "transformador") {
+            // en la ciudad los dibujos giran hacia donde van
+            float angulo = std::atan2(movY, movX) * 180 / 3.14159265f;
+            if (entidad->getNombre() == "ladron") {
+                // el ladron esta dibujado mirando hacia abajo y los otros hacia arriba
+                sprites[i]->setRotation(angulo - 90);
+            } else {
+                sprites[i]->setRotation(angulo + 90);
+            }
+        }
+        if (!esCiudad && entidad->getNombre() == "gallinazo" && seMovio) {
+            sprites[i]->voltear(movX < 0);
+        }
     }
 
     if (juego->getEmbalse() != nullptr) {
         actualizarEmbalse();
     } else {
         actualizarCiudad();
+    }
+
+    // recien golpeado se ve medio transparente
+    Jimmy *jimmy = nivel->getJimmy();
+    if (jimmy->esInmune()) {
+        spriteJimmy->setOpacity(0.5);
+    } else {
+        spriteJimmy->setOpacity(1);
     }
 
     // la camara sigue a jimmy sin salirse del mundo
@@ -494,7 +644,7 @@ void VistaJuego::actualizarDibujos()
         camaraX = nivel->getAnchoMundo() - ANCHO_PANTALLA;
     }
     float topeArriba = 0;
-    if (juego->getCiudad() != nullptr) {
+    if (esCiudad) {
         topeArriba = -MARGEN_MARCADOR;
     }
     if (camaraY < topeArriba) {
@@ -511,16 +661,51 @@ void VistaJuego::actualizarDibujos()
 void VistaJuego::actualizarEmbalse()
 {
     NivelEmbalse *embalse = juego->getEmbalse();
+    Jimmy *jimmy = embalse->getJimmy();
 
+    const QVector<Entidad *> &entidades = embalse->getEntidades();
     const QVector<Gancho *> &ganchos = embalse->getGanchos();
     for (int i = 0; i < ganchos.size(); i++) {
         Vector2D pivote = ganchos[i]->getPivote();
         Vector2D punta = ganchos[i]->getPunta();
-        cables[i]->setLine(pivote.x, pivote.y, punta.x, punta.y);
+        // angulo del cable con la vertical, el gancho cuelga inclinado igual que el
+        float angulo = std::atan2(punta.x - pivote.x, punta.y - pivote.y);
+        sprites[entidades.indexOf(ganchos[i])]->setRotation(-angulo * 180 / 3.14159265f);
+        // el cable llega hasta la argolla, no hasta la curva
+        cables[i]->setLine(pivote.x, pivote.y, punta.x - LARGO_GANCHO * std::sin(angulo),
+                           punta.y - LARGO_GANCHO * std::cos(angulo));
     }
 
     float yAgua = embalse->getYAgua();
-    dibujoAgua->setRect(0, yAgua, embalse->getAnchoMundo(), ALTO_PANTALLA - yAgua);
+    dibujoAgua->setRect(-5, yAgua, embalse->getAnchoMundo() + 10, ALTO_PANTALLA - yAgua + 5);
+    fondoAgua->setRect(0, yAgua, embalse->getAnchoMundo(), ALTO_PANTALLA - yAgua);
+
+    // se escoge la animacion de jimmy segun lo que este haciendo
+    float vx = jimmy->getVelocidad().x;
+    if (vx < -5) {
+        mirandoIzquierda = true;
+    } else if (vx > 5) {
+        mirandoIzquierda = false;
+    }
+    spriteJimmy->voltear(mirandoIzquierda);
+
+    if (jimmy->estaColgado()) {
+        spriteJimmy->setAnimacion(3, 2);
+        // colgado, las manos tienen que quedar en el gancho
+        spriteJimmy->setY(spriteJimmy->y() + BAJAR_COLGADO);
+    } else if (!jimmy->estaEnSuelo()) {
+        spriteJimmy->setCuadro(2, 1);
+    } else if (jimmy->conDolorDeCabeza()) {
+        spriteJimmy->setAnimacion(6, 2);
+    } else if (std::fabs(vx) > 5 && jimmy->getPiezas() > 0) {
+        spriteJimmy->setAnimacion(4, 4);
+    } else if (std::fabs(vx) > 5) {
+        spriteJimmy->setAnimacion(1, 4);
+    } else if (jimmy->enModoGenio()) {
+        spriteJimmy->setAnimacion(5, 3);
+    } else {
+        spriteJimmy->setAnimacion(0, 2);
+    }
 
     dibujarTrayectoria();
 }
@@ -529,8 +714,20 @@ void VistaJuego::actualizarCiudad()
 {
     NivelCiudad *ciudad = juego->getCiudad();
     Jimmy *jimmy = ciudad->getJimmy();
+    const QVector<Entidad *> &entidades = ciudad->getEntidades();
 
-    // las luces son huecos en la oscuridad: la linterna y los transformadores arreglados
+    // jimmy en la patineta
+    Vector2D velocidad = jimmy->getVelocidad();
+    float rapidez = std::sqrt(velocidad.x * velocidad.x + velocidad.y * velocidad.y);
+    if (jimmy->esInmune()) {
+        spriteJimmy->setAnimacion(2, 2);
+    } else if (rapidez > 25) {
+        spriteJimmy->setAnimacion(1, 2);
+    } else {
+        spriteJimmy->setCuadro(0, 0);
+    }
+
+    // las luces son huecos en la oscuridad: la linterna, goddard y los transformadores arreglados
     QPainterPath luces;
     luces.setFillRule(Qt::WindingFill);
     float radio = ciudad->radioLuz();
@@ -540,9 +737,11 @@ void VistaJuego::actualizarCiudad()
     const QVector<Transformador *> &transformadores = ciudad->getTransformadores();
     for (int i = 0; i < transformadores.size(); i++) {
         Transformador *transformador = transformadores[i];
+        Sprite *sprite = sprites[entidades.indexOf(transformador)];
         barrasCarga[i]->setRect(transformador->getX() - 4, transformador->getY() - 12,
                                 ANCHO_BARRA * transformador->porcentaje(), 6);
         if (transformador->estaListo()) {
+            sprite->setCuadro(0, 1);
             barrasCarga[i]->setBrush(QColor(90, 220, 90));
             luces.addEllipse(QPointF(transformador->getX() + transformador->getAncho() / 2,
                                      transformador->getY() + transformador->getAlto() / 2),
@@ -550,7 +749,6 @@ void VistaJuego::actualizarCiudad()
         }
     }
 
-    // goddard tambien alumbra un poco
     Goddard *goddard = ciudad->getGoddard();
     luces.addEllipse(QPointF(goddard->getX() + goddard->getAncho() / 2,
                              goddard->getY() + goddard->getAlto() / 2),
@@ -561,29 +759,35 @@ void VistaJuego::actualizarCiudad()
                  ciudad->getAltoMundo() + MARGEN_MARCADOR);
     oscuridad->setPath(todo.subtracted(luces));
 
-    // los ladrones aturdidos se ven mas claritos
-    const QVector<Entidad *> &entidades = ciudad->getEntidades();
+    // goddard tiene un dibujo distinto para cada accion
+    Sprite *spriteGoddard = sprites[entidades.indexOf(goddard)];
+    if (goddard->getAccion() == ALERTAR) {
+        spriteGoddard->setAnimacion(1, 2);
+    } else if (goddard->getAccion() == ILUMINAR) {
+        spriteGoddard->setCuadro(2, 0);
+    } else if (goddard->getAccion() == INTERPONERSE) {
+        spriteGoddard->setAnimacion(3, 2);
+    } else {
+        spriteGoddard->setAnimacion(0, 2);
+    }
+
     const QVector<Ladron *> &ladrones = ciudad->getLadrones();
     for (int i = 0; i < ladrones.size(); i++) {
-        int indice = entidades.indexOf(ladrones[i]);
+        Sprite *sprite = sprites[entidades.indexOf(ladrones[i])];
         if (ladrones[i]->estaAturdido()) {
-            dibujos[indice]->setBrush(QColor(170, 210, 180));
+            sprite->setAnimacion(2, 2);
         } else if (ladrones[i]->estaPersiguiendo()) {
-            dibujos[indice]->setBrush(QColor(200, 120, 30));
+            sprite->setAnimacion(1, 2);
         } else {
-            dibujos[indice]->setBrush(colorDe("ladron"));
+            sprite->setAnimacion(0, 2);
         }
         // cuando goddard lo descubre se pinta por encima de la oscuridad
         if (ladrones[i]->estaDescubierto()) {
-            dibujos[indice]->setZValue(7);
+            sprite->setZValue(7);
         } else {
-            dibujos[indice]->setZValue(0);
+            sprite->setZValue(0);
         }
     }
-
-    // el borde de goddard muestra que accion escogio
-    int indiceGoddard = entidades.indexOf(goddard);
-    dibujos[indiceGoddard]->setPen(QPen(colorDeAccion(goddard->getAccion()), 3));
 }
 
 void VistaJuego::dibujarTrayectoria()
