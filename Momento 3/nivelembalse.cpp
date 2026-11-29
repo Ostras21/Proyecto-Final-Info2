@@ -1,9 +1,7 @@
 #include "nivelembalse.h"
 #include "jimmy.h"
 #include "plataforma.h"
-#include "balsa.h"
 #include "gancho.h"
-#include "pieza.h"
 #include "gallinazo.h"
 
 const float ANCHO_EMBALSE = 3600;
@@ -20,6 +18,9 @@ const float X_CASA = 3300;
 const float ANCHO_CASA = 140;
 const float ESPERA_GANCHO = 0.5f;
 const float TIEMPO_INMUNE = 1.5f;
+const float LADO_PIEZA = 22;
+// lo que pesa cada pieza del generador
+const float MASA_PIEZA = 2;
 
 NivelEmbalse::NivelEmbalse()
     : Nivel(ANCHO_EMBALSE, ALTO_EMBALSE, TIEMPO_EMBALSE)
@@ -44,21 +45,21 @@ void NivelEmbalse::armarEscenario()
     plataformas.append(new Plataforma(2920, Y_ORILLA, 680, 160));
 
     float yBalsa = Y_AGUA_INICIAL - BORDE_BALSA;
-    balsas.append(new Balsa(470, yBalsa));
-    balsas.append(new Balsa(650, yBalsa));
-    balsas.append(new Balsa(1790, yBalsa));
-    balsas.append(new Balsa(1960, yBalsa));
-    balsas.append(new Balsa(2530, yBalsa));
-    balsas.append(new Balsa(2750, yBalsa));
+    balsas.append(new Plataforma(470, yBalsa));
+    balsas.append(new Plataforma(650, yBalsa));
+    balsas.append(new Plataforma(1790, yBalsa));
+    balsas.append(new Plataforma(1960, yBalsa));
+    balsas.append(new Plataforma(2530, yBalsa));
+    balsas.append(new Plataforma(2750, yBalsa));
 
     ganchos.append(new Gancho(1150, 100, 170, 0.9f));
     ganchos.append(new Gancho(2430, 100, 180, -0.9f));
 
-    piezas.append(new Pieza("turbina", 905, 330));
-    piezas.append(new Pieza("iman", 1380, 258));
-    piezas.append(new Pieza("bobina", 1834, 340));
-    piezas.append(new Pieza("eje", 2500, 300));
-    piezas.append(new Pieza("carcasa", 2794, 340));
+    piezas.append(new Entidad("turbina", 905, 330, LADO_PIEZA, LADO_PIEZA));
+    piezas.append(new Entidad("iman", 1380, 258, LADO_PIEZA, LADO_PIEZA));
+    piezas.append(new Entidad("bobina", 1834, 340, LADO_PIEZA, LADO_PIEZA));
+    piezas.append(new Entidad("eje", 2500, 300, LADO_PIEZA, LADO_PIEZA));
+    piezas.append(new Entidad("carcasa", 2794, 340, LADO_PIEZA, LADO_PIEZA));
 
     gallinazos.append(new Gallinazo(1650, 2050, 110));
     gallinazos.append(new Gallinazo(2780, 3150, 120));
@@ -248,7 +249,7 @@ void NivelEmbalse::revisarPiezas()
 {
     for (int i = 0; i < piezas.size(); i++) {
         if (jimmy->chocaCon(*piezas[i])) {
-            jimmy->recogerPieza(piezas[i]->getMasa());
+            jimmy->recogerPieza(MASA_PIEZA);
             piezas[i]->setActiva(false);
             cargadas.append(piezas[i]);
         }
@@ -265,8 +266,8 @@ void NivelEmbalse::revisarGallinazos()
         }
         // el golpe le tumba la ultima pieza que recogio y vuelve a su sitio
         if (!cargadas.isEmpty()) {
-            Pieza *perdida = cargadas.takeLast();
-            jimmy->soltarPieza(perdida->getMasa());
+            Entidad *perdida = cargadas.takeLast();
+            jimmy->soltarPieza(MASA_PIEZA);
             perdida->setActiva(true);
         }
         // si estaba colgado tambien lo suelta
@@ -319,6 +320,11 @@ void NivelEmbalse::caerAlAgua()
 const QVector<Gancho *> &NivelEmbalse::getGanchos() const
 {
     return ganchos;
+}
+
+const QVector<Entidad *> &NivelEmbalse::getPiezas() const
+{
+    return piezas;
 }
 
 float NivelEmbalse::getYAgua() const

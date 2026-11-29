@@ -10,9 +10,7 @@ SOURCES += \
     entidad.cpp \
     jimmy.cpp \
     plataforma.cpp \
-    balsa.cpp \
     gancho.cpp \
-    pieza.cpp \
     gallinazo.cpp \
     transformador.cpp \
     ladron.cpp \
@@ -24,7 +22,6 @@ SOURCES += \
     juego.cpp \
     marcador.cpp \
     sprite.cpp \
-    sonidos.cpp \
     vistajuego.cpp
 
 HEADERS += \
@@ -32,9 +29,7 @@ HEADERS += \
     entidad.h \
     jimmy.h \
     plataforma.h \
-    balsa.h \
     gancho.h \
-    pieza.h \
     gallinazo.h \
     transformador.h \
     ladron.h \
@@ -46,7 +41,6 @@ HEADERS += \
     juego.h \
     marcador.h \
     sprite.h \
-    sonidos.h \
     vistajuego.h
 
 RESOURCES += \

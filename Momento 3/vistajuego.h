@@ -3,6 +3,7 @@
 
 #include <QGraphicsView>
 #include <QVector>
+#include <QMap>
 
 #include "nivel.h"
 
@@ -16,7 +17,9 @@ class QTimer;
 class Juego;
 class Marcador;
 class Sprite;
-class Sonidos;
+class QMediaPlayer;
+class QAudioOutput;
+class QSoundEffect;
 class Entidad;
 
 class VistaJuego : public QGraphicsView
@@ -50,6 +53,10 @@ private:
     void moverFondo(float camaraX);
     void recordarEstado();
     void revisarSonidos();
+    void cargarEfecto(const QString &nombre, float volumen);
+    void ponerMusica(const QString &nombre);
+    void pararMusica();
+    void tocar(const QString &nombre);
     void actualizarCiudad();
     void dibujarTrayectoria();
     void actualizarMarcador(float camaraX, float camaraY);
@@ -74,7 +81,11 @@ private:
     bool mirandoIzquierda;
     Marcador *marcador;
 
-    Sonidos *sonidos;
+    // musica de fondo y sonidos cortos; cada efecto se busca por su nombre
+    QMediaPlayer *musica;
+    QAudioOutput *salida;
+    QMap<QString, QSoundEffect *> efectos;
+    QString musicaActual;
     // como estaban las cosas en el cuadro anterior, para saber cuando suena algo
     int vidasAntes;
     int piezasAntes;

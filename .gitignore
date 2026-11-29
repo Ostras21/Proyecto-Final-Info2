@@ -10,3 +10,6 @@ Makefile*
 *.exe
 debug/
 release/
+
+# el ejecutable del juego si se sube
+!Ejecutable/*.exe

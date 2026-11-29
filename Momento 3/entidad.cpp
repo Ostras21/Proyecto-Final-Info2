@@ -9,6 +9,12 @@ Entidad::~Entidad()
 {
 }
 
+void Entidad::actualizar(float dt)
+{
+    // las cosas quietas, como las piezas del generador, no hacen nada
+    (void)dt;
+}
+
 // choque entre dos rectangulos
 bool Entidad::chocaCon(const Entidad &otra) const
 {

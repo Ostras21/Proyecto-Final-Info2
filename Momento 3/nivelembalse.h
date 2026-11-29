@@ -4,9 +4,7 @@
 #include "nivel.h"
 
 class Plataforma;
-class Balsa;
 class Gancho;
-class Pieza;
 class Gallinazo;
 
 // nivel 1: el embalse de guatape que se esta secando
@@ -18,6 +16,7 @@ public:
     void actualizar(float dt, const Controles &controles) override;
 
     const QVector<Gancho *> &getGanchos() const;
+    const QVector<Entidad *> &getPiezas() const;
     float getYAgua() const;
     float getXCasa() const;
     float getAnchoCasa() const;
@@ -40,12 +39,13 @@ private:
 
     // estas listas no son dueñas, solo sirven para no preguntar el tipo
     QVector<Plataforma *> plataformas;
-    QVector<Balsa *> balsas;
+    QVector<Plataforma *> balsas;
     QVector<Gancho *> ganchos;
-    QVector<Pieza *> piezas;
+    // las piezas del generador son entidades quietas, no necesitan clase propia
+    QVector<Entidad *> piezas;
     QVector<Gallinazo *> gallinazos;
     // las que lleva encima, en el orden en que las recogio
-    QVector<Pieza *> cargadas;
+    QVector<Entidad *> cargadas;
 
     Plataforma *plataformaActual;
     Gancho *ganchoActual;

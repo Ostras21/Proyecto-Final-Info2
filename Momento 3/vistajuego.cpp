@@ -2,7 +2,6 @@
 #include "juego.h"
 #include "marcador.h"
 #include "sprite.h"
-#include "sonidos.h"
 #include "nivelembalse.h"
 #include "nivelciudad.h"
 #include "jimmy.h"
@@ -25,12 +24,17 @@
 #include <QKeyEvent>
 #include <QMessageBox>
 #include <QTimer>
+#include <QMediaPlayer>
+#include <QAudioOutput>
+#include <QSoundEffect>
+#include <QUrl>
 #include <cmath>
 #include <stdexcept>
 
 const int ANCHO_PANTALLA = 960;
 const int ALTO_PANTALLA = 540;
 const float BAJON_ROBO = 10;
+const float VOLUMEN_MUSICA = 0.3f;
 // que tanto avanza cada capa del fondo cuando la camara avanza 1
 const float AVANCE_CIELO = 0.12f;
 const float AVANCE_PIEDRA = 0.3f;
@@ -74,7 +78,18 @@ VistaJuego::VistaJuego(QWidget *parent)
     setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     setWindowTitle("Jimmy Neutron y la noche mas larga de Colombia");
 
-    sonidos = new Sonidos(this);
+    musica = new QMediaPlayer(this);
+    salida = new QAudioOutput(this);
+    salida->setVolume(VOLUMEN_MUSICA);
+    musica->setAudioOutput(salida);
+    musica->setLoops(QMediaPlayer::Infinite);
+    cargarEfecto("salto", 0.35f);
+    cargarEfecto("pieza", 0.7f);
+    cargarEfecto("golpe", 0.8f);
+    cargarEfecto("encendido", 1.0f);
+    cargarEfecto("alerta", 0.6f);
+    cargarEfecto("ganar", 0.7f);
+
     mostrarPortada();
 
     reloj = new QTimer(this);
@@ -101,9 +116,9 @@ void VistaJuego::cargarNivel(int numero)
         crearDibujos();
 
         if (numero == 1) {
-            sonidos->ponerMusica("musica_embalse");
+            ponerMusica("musica_embalse");
         } else {
-            sonidos->ponerMusica("musica_ciudad");
+            ponerMusica("musica_ciudad");
         }
         recordarEstado();
     } catch (const std::exception &error) {
@@ -534,7 +549,7 @@ void VistaJuego::keyPressEvent(QKeyEvent *evento)
             mostrarDificultades();
         }
     } else if (tecla == Qt::Key_N) {
-        // atajo para probar la ciudad sin pasar el embalse, se quita al final
+        // atajo para pasar a la ciudad sin terminar el embalse
         mostrarDificultades();
     }
 }
@@ -572,7 +587,7 @@ void VistaJuego::avanzar()
     bool puedeSaltar = jimmy->estaEnSuelo() || jimmy->estaColgado();
     if (controles.saltar && puedeSaltar && juego->getEmbalse() != nullptr
         && juego->getNivel()->getEstado() == JUGANDO) {
-        sonidos->tocar("salto");
+        tocar("salto");
     }
 
     juego->actualizar(dt, controles);
@@ -664,6 +679,39 @@ void VistaJuego::actualizarDibujos()
     actualizarMarcador(camaraX, camaraY);
 }
 
+void VistaJuego::cargarEfecto(const QString &nombre, float volumen)
+{
+    QSoundEffect *efecto = new QSoundEffect(this);
+    efecto->setSource(QUrl("qrc:/sonidos/" + nombre + ".wav"));
+    efecto->setVolume(volumen);
+    efectos[nombre] = efecto;
+}
+
+void VistaJuego::ponerMusica(const QString &nombre)
+{
+    // si ya esta sonando esa no se reinicia
+    if (nombre == musicaActual) {
+        return;
+    }
+    musicaActual = nombre;
+    musica->setSource(QUrl("qrc:/sonidos/" + nombre + ".mp3"));
+    musica->play();
+}
+
+void VistaJuego::pararMusica()
+{
+    musica->stop();
+    musicaActual = "";
+}
+
+void VistaJuego::tocar(const QString &nombre)
+{
+    // si ese mismo sonido todavia esta sonando no se vuelve a empezar
+    if (efectos.contains(nombre) && !efectos[nombre]->isPlaying()) {
+        efectos[nombre]->play();
+    }
+}
+
 void VistaJuego::recordarEstado()
 {
     Nivel *nivel = juego->getNivel();
@@ -700,30 +748,30 @@ void VistaJuego::revisarSonidos()
 
     Jimmy *jimmy = juego->getNivel()->getJimmy();
     if (jimmy->getVidas() < vidas) {
-        sonidos->tocar("golpe");
+        tocar("golpe");
     }
     if (jimmy->getPiezas() > piezas) {
-        sonidos->tocar("pieza");
+        tocar("pieza");
     }
     if (juego->getCiudad() != nullptr) {
         // la bateria baja de a poquitos, si baja de golpe es que lo robaron
         if (bateria - jimmy->getBateria() > BAJON_ROBO) {
-            sonidos->tocar("golpe");
+            tocar("golpe");
         }
         if (encendidosAntes > encendidos) {
-            sonidos->tocar("encendido");
+            tocar("encendido");
         }
         if (accionAntes != accion && accionAntes == int(ALERTAR)) {
-            sonidos->tocar("alerta");
+            tocar("alerta");
         }
     }
 
     if (estadoAntes != estado && estadoAntes != JUGANDO) {
-        sonidos->pararMusica();
+        pararMusica();
         if (estadoAntes == GANADO) {
-            sonidos->tocar("ganar");
+            tocar("ganar");
         } else {
-            sonidos->tocar("golpe");
+            tocar("golpe");
         }
     }
 }
@@ -752,6 +800,13 @@ void VistaJuego::actualizarEmbalse()
         // el cable llega hasta la argolla, no hasta la curva
         cables[i]->setLine(pivote.x, pivote.y, punta.x - LARGO_GANCHO * std::sin(angulo),
                            punta.y - LARGO_GANCHO * std::cos(angulo));
+    }
+
+    // las piezas suben y bajan un poquito para que se noten, es solo del dibujo
+    const QVector<Entidad *> &piezas = embalse->getPiezas();
+    for (int i = 0; i < piezas.size(); i++) {
+        QGraphicsItem *dibujo = dibujos[entidades.indexOf(piezas[i])];
+        dibujo->setY(dibujo->y() + 4 * std::sin(3 * embalse->tiempoRestante() + i));
     }
 
     float yAgua = embalse->getYAgua();

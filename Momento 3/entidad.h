@@ -12,8 +12,8 @@ public:
     Entidad(const QString &nombre, float x, float y, float ancho, float alto);
     virtual ~Entidad();
 
-    // cada entidad se mueve a su manera
-    virtual void actualizar(float dt) = 0;
+    // cada entidad se mueve a su manera; si no se cambia, se queda quieta
+    virtual void actualizar(float dt);
 
     bool chocaCon(const Entidad &otra) const;
 
