@@ -8,7 +8,11 @@ que vivió Colombia en 1992: Jimmy Neutrón llega por accidente a la Antioquia d
 
 ## Cómo abrirlo
 
-Abrir `Momento 3/JimmyNeutron.pro` con Qt Creator (Qt 6) y ejecutar.
+Para jugar sin instalar nada: descargar la carpeta `Ejecutable` completa y abrir
+`JimmyNeutron.exe` (Windows de 64 bits). La carpeta tiene que ir entera porque ahí
+están las librerías de Qt.
+
+Para ver el código: abrir `Momento 3/JimmyNeutron.pro` con Qt Creator (Qt 6) y ejecutar.
 
 ## Controles
 
